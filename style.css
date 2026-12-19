@@ -992,3 +992,42 @@ body {
 #nexus3dCanvas:active {
   cursor: grabbing;
 }
+
+/* === НОВОГОДНИЙ КИБЕР-ДЕКОР 2027 === */
+.header {
+  position: relative;
+}
+
+.cyber-garland {
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-around;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.cyber-garland span {
+  width: 8px;
+  height: 12px;
+  border-radius: 50% 50% 50% 50% / 35% 35% 65% 65%;
+  animation: cyberBlink 1.8s infinite alternate;
+}
+
+.cyber-garland span:nth-child(4n+1) { background: #00f3ff; box-shadow: 0 0 12px #00f3ff; animation-delay: 0s; }
+.cyber-garland span:nth-child(4n+2) { background: #ff007f; box-shadow: 0 0 12px #ff007f; animation-delay: 0.45s; }
+.cyber-garland span:nth-child(4n+3) { background: #00ff88; box-shadow: 0 0 12px #00ff88; animation-delay: 0.9s; }
+.cyber-garland span:nth-child(4n+4) { background: #facc15; box-shadow: 0 0 12px #facc15; animation-delay: 1.35s; }
+
+@keyframes cyberBlink {
+  0%   { opacity: 0.35; transform: scale(0.88); }
+  100% { opacity: 1; transform: scale(1.12); }
+}
+
+.brand-title::after {
+  content: " 🎄";
+  font-size: 0.85em;
+  filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.6));
+}

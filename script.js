@@ -1063,3 +1063,58 @@ function initTarkovMiniGame(containerId) {
 
   startRaid(maps.customs, "customs");
 }
+
+// Новогодний кибер-снег (не блокирует клики, отключается кнопкой в шапке)
+(function initCyberSnow() {
+  const canvas = document.getElementById("cyberSnowCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  let active = true;
+
+  function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  const count = window.innerWidth < 640 ? 35 : 70;
+  const flakes = Array.from({ length: count }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: 1.2 + Math.random() * 2.6,
+    vy: 0.6 + Math.random() * 1.4,
+    vx: (Math.random() - 0.5) * 0.6,
+    col: Math.random() < 0.75 ? "rgba(224, 247, 255, 0.75)" : (Math.random() < 0.5 ? "rgba(0, 243, 255, 0.8)" : "rgba(255, 0, 127, 0.75)")
+  }));
+
+  const btn = document.getElementById("toggleSnowBtn");
+  if (btn) {
+    btn.addEventListener("click", function () {
+      active = !active;
+      btn.textContent = active ? "❄️ СНЕГ: ВКЛ" : "❄️ СНЕГ: ВЫКЛ";
+      if (!active) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    });
+  }
+
+  function step() {
+    if (active) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.vy;
+        f.x += f.vx + Math.sin(f.y * 0.015) * 0.3;
+        if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+        if (f.x > canvas.width) f.x = 0;
+        if (f.x < 0) f.x = canvas.width;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = f.col;
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(step);
+  }
+  step();
+})();

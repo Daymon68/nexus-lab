@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body><canvas id="cyberSnowCanvas" style="position:fixed;inset:0;pointer-events:none;z-index:999;"></canvas>
   <div class="scanlines"></div>
   <div class="bg-grid"></div>
 
@@ -20,16 +20,16 @@
         <span class="brand-badge">SYS.ROOT // VISUAL ARCHIVE</span>
         <h1 class="brand-title">NEXUS // LAB</h1>
         <p class="brand-status">
-          <span class="pulse-dot"></span> STATUS: ONLINE // CODE • TOOLS • GAMES • MEDIA
+          <span class="pulse-dot"></span> STATUS: NEW YEAR MODE 2027 🎄 // CODE • TOOLS • GAMES
         </p>
       </div>
 
       <nav class="header-links">
-        <a href="#showcase" class="nav-btn">ВИТРИНА</a><a href="#feedback" class="nav-btn">ОТЗЫВЫ</a>
+        <button type="button" id="toggleSnowBtn" class="nav-btn" style="border-color:#00f3ff;color:#00f3ff;">❄️ СНЕГ: ВКЛ</button><a href="#showcase" class="nav-btn">ВИТРИНА</a><a href="#feedback" class="nav-btn">ОТЗЫВЫ</a>
         <a href="https://t.me/nexus_lab_official" target="_blank" rel="noopener" class="nav-btn nav-btn-accent">TELEGRAM</a>
       </nav>
     </div>
-  </header>
+  <div class="cyber-garland" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></header>
 
   <main class="container">
     <section class="hud-stage">
@@ -132,7 +132,7 @@
         </div>
 
         <form id="feedbackForm" class="feedback-form">
-          <input type="hidden" name="access_key" value="15e0e809-42c5-454d-b215-41f486d665bc" />
+          <input type="hidden" name="access_key" value="ВСТАВЬ_СЮДА_КЛЮЧ_WEB3FORMS" />
           <div class="form-row">
             <input type="text" name="name" placeholder="Ваш ник или имя" required />
             <input type="text" name="contact" placeholder="Ваш Email или @Telegram" required />
