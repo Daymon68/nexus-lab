@@ -1,0 +1,1065 @@
+const cyberArtworks = {
+    core3d: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<defs>',
+    '<linearGradient id="skyS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#05030d"/><stop offset="100%" stop-color="#220938"/></linearGradient>',
+    '<linearGradient id="sunS" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffea00"/><stop offset="100%" stop-color="#ff007f"/></linearGradient>',
+    '</defs>',
+    '<rect width="600" height="175" fill="url(#skyS)"/>',
+    '<circle cx="300" cy="145" r="68" fill="url(#sunS)"/>',
+    '<rect x="220" y="152" width="160" height="4" fill="#220938"/><rect x="220" y="162" width="160" height="6" fill="#220938"/>',
+    '<polygon points="0,175 95,115 195,175" fill="#0c071c" stroke="#ff007f" stroke-width="2"/>',
+    '<polygon points="405,175 505,110 600,175" fill="#0c071c" stroke="#ff007f" stroke-width="2"/>',
+    '<rect y="175" width="600" height="145" fill="#06050e"/>',
+    '<g stroke="#00f3ff" stroke-width="1.5" opacity="0.85">',
+    '<line x1="0" y1="175" x2="600" y2="175"/><line x1="0" y1="202" x2="600" y2="202"/><line x1="0" y1="242" x2="600" y2="242"/><line x1="0" y1="295" x2="600" y2="295"/>',
+    '<line x1="300" y1="175" x2="300" y2="320"/><line x1="255" y1="175" x2="140" y2="320"/><line x1="345" y1="175" x2="460" y2="320"/>',
+    '<line x1="210" y1="175" x2="0" y2="285"/><line x1="390" y1="175" x2="600" y2="285"/>',
+    '</g>',
+    '<text x="24" y="302" fill="#00f3ff" font-family="monospace" font-size="13" font-weight="bold">SYNTHWAVE_3D // INTERACTIVE HIGHWAY</text>',
+    '</svg>'
+  ].join(""),
+  vortexArt: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<rect width="600" height="320" fill="#05070e"/>',
+    '<g fill="#00f3ff" opacity="0.85">',
+    '<circle cx="300" cy="160" r="3"/><circle cx="325" cy="145" r="2.5"/><circle cx="275" cy="175" r="2.5"/>',
+    '<circle cx="355" cy="165" r="3"/><circle cx="245" cy="155" r="3"/><circle cx="310" cy="115" r="2"/>',
+    '<circle cx="290" cy="205" r="2"/><circle cx="385" cy="130" r="2.5"/><circle cx="215" cy="190" r="2.5"/>',
+    '</g>',
+    '<g stroke="#ff007f" stroke-opacity="0.45" fill="none">',
+    '<ellipse cx="300" cy="160" rx="140" ry="52" transform="rotate(-18 300 160)"/>',
+    '<ellipse cx="300" cy="160" rx="110" ry="40" transform="rotate(24 300 160)" stroke="#00f3ff"/>',
+    '</g>',
+    '<text x="24" y="302" fill="#ff77b7" font-family="monospace" font-size="13" font-weight="bold">GRAVITY_VORTEX // 1500 INTERACTIVE PARTICLES</text>',
+    '</svg>'
+  ].join(""),
+  tarkovGameArt: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<rect width="600" height="320" fill="#070a12"/>',
+    '<g stroke="#00ff88" stroke-opacity="0.22" fill="none">',
+    '<circle cx="300" cy="160" r="110"/><circle cx="300" cy="160" r="65"/>',
+    '<line x1="160" y1="160" x2="440" y2="160"/><line x1="300" y1="25" x2="300" y2="295"/>',
+    '</g>',
+    '<rect x="235" y="135" width="130" height="50" rx="4" fill="#0d1522" stroke="#facc15" stroke-width="2"/>',
+    '<text x="300" y="165" fill="#facc15" font-family="monospace" font-size="15" font-weight="bold" text-anchor="middle">LEDX // 950K ₽</text>',
+    '<text x="24" y="302" fill="#00ff88" font-family="monospace" font-size="13" font-weight="bold">MINI-GAME // TARKOV LOOT &amp; EXTRACT</text>',
+    '</svg>'
+  ].join(""),
+  radar: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<defs><radialGradient id="g1" cx="50%" cy="50%" r="55%">',
+    '<stop offset="0%" stop-color="#00f3ff" stop-opacity="0.32"/>',
+    '<stop offset="100%" stop-color="#070a14" stop-opacity="1"/>',
+    '</radialGradient></defs>',
+    '<rect width="600" height="320" fill="url(#g1)"/>',
+    '<g stroke="#00f3ff" stroke-opacity="0.25" fill="none">',
+    '<circle cx="300" cy="160" r="45"/><circle cx="300" cy="160" r="90"/><circle cx="300" cy="160" r="135"/>',
+    '<line x1="120" y1="160" x2="480" y2="160"/><line x1="300" y1="15" x2="300" y2="305"/>',
+    '</g>',
+    '<path d="M300 160 L415 90 A135 135 0 0 1 435 160 Z" fill="#00f3ff" fill-opacity="0.22"/>',
+    '<circle cx="365" cy="115" r="5" fill="#ff007f"/><circle cx="240" cy="205" r="4" fill="#00f3ff"/>',
+    '<text x="24" y="295" fill="#00f3ff" font-family="monospace" font-size="13" opacity="0.8">DNS_SCANNER // PING 12ms [OK]</text>',
+    '</svg>'
+  ].join(""),
+
+  tarkovMap: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<defs><linearGradient id="g2" x1="0" y1="0" x2="1" y2="1">',
+    '<stop offset="0%" stop-color="#131926"/><stop offset="100%" stop-color="#080a10"/>',
+    '</linearGradient></defs>',
+    '<rect width="600" height="320" fill="url(#g2)"/>',
+    '<g stroke="#38bdf8" stroke-opacity="0.16" stroke-width="1">',
+    '<path d="M0 60 H600 M0 120 H600 M0 180 H600 M0 240 H600 M100 0 V320 M200 0 V320 M300 0 V320 M400 0 V320 M500 0 V320"/>',
+    '</g>',
+    '<path d="M90 240 L210 150 L340 175 L490 75" stroke="#ff007f" stroke-width="3" stroke-dasharray="8 6" fill="none"/>',
+    '<g stroke="#00f3ff" stroke-width="2" fill="none">',
+    '<circle cx="340" cy="175" r="24"/><line x1="305" y1="175" x2="375" y2="175"/><line x1="340" y1="140" x2="340" y2="210"/>',
+    '</g>',
+    '<circle cx="210" cy="150" r="6" fill="#00ff88"/><circle cx="490" cy="75" r="7" fill="#ff007f"/>',
+    '<text x="24" y="295" fill="#ff77b7" font-family="monospace" font-size="13">TACTICAL_QUEST_GRID // SECTOR: CUSTOMS</text>',
+    '</svg>'
+  ].join(""),
+
+  equalizer: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<rect width="600" height="320" fill="#0a0814"/>',
+    '<defs><linearGradient id="barGrad" x1="0" y1="1" x2="0" y2="0">',
+    '<stop offset="0%" stop-color="#00f3ff"/><stop offset="100%" stop-color="#ff007f"/>',
+    '</linearGradient></defs>',
+    '<g fill="url(#barGrad)" opacity="0.88">',
+    '<rect x="70" y="150" width="18" height="90"/><rect x="100" y="110" width="18" height="130"/>',
+    '<rect x="130" y="75" width="18" height="165"/><rect x="160" y="130" width="18" height="110"/>',
+    '<rect x="190" y="55" width="18" height="185"/><rect x="220" y="95" width="18" height="145"/>',
+    '<rect x="250" y="140" width="18" height="100"/><rect x="280" y="45" width="18" height="195"/>',
+    '<rect x="310" y="85" width="18" height="155"/><rect x="340" y="120" width="18" height="120"/>',
+    '<rect x="370" y="65" width="18" height="175"/><rect x="400" y="105" width="18" height="135"/>',
+    '<rect x="430" y="145" width="18" height="95"/><rect x="460" y="90" width="18" height="150"/>',
+    '<rect x="490" y="160" width="18" height="80"/>',
+    '</g>',
+    '<text x="24" y="295" fill="#00f3ff" font-family="monospace" font-size="13">AUDIO_DSP // 48kHz STEREO BOOST</text>',
+    '</svg>'
+  ].join(""),
+
+  terminal: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<rect width="600" height="320" fill="#06090f"/>',
+    '<rect x="40" y="34" width="520" height="230" rx="6" fill="#0d1322" stroke="#00f3ff" stroke-opacity="0.45"/>',
+    '<circle cx="62" cy="52" r="5" fill="#ff007f"/><circle cx="80" cy="52" r="5" fill="#facc15"/><circle cx="98" cy="52" r="5" fill="#00ff88"/>',
+    '<text x="62" y="95" fill="#00f3ff" font-family="monospace" font-size="14">&gt; INIT TARKOV_CALC.EXE</text>',
+    '<text x="62" y="125" fill="#94a3b8" font-family="monospace" font-size="13">&gt; SYNCING FLEA &amp; TRADER PRICES... [100%]</text>',
+    '<text x="62" y="155" fill="#00ff88" font-family="monospace" font-size="13">&gt; PVE / PVP MODE: READY FOR RAID</text>',
+    '<rect x="62" y="180" width="190" height="12" fill="#ff007f" fill-opacity="0.7"/>',
+    '<text x="24" y="295" fill="#00ff88" font-family="monospace" font-size="13">SYS.TERMINAL // FLEA MARKET HUD v3.0</text>',
+    '</svg>'
+  ].join(""),
+
+  keyShield: [
+    '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
+    '<rect width="600" height="320" fill="#070a14"/>',
+    '<rect x="90" y="65" width="420" height="170" rx="8" fill="#0f1526" stroke="#ff007f" stroke-opacity="0.6"/>',
+    '<text x="120" y="115" fill="#00f3ff" font-family="monospace" font-size="15" font-weight="bold">WINDOWS LICENSE KEY EXTRACTOR</text>',
+    '<text x="120" y="155" fill="#ffffff" font-family="monospace" font-size="18">XXXXX-XXXXX-XXXXX-XXXXX-XXXXX</text>',
+    '<text x="120" y="195" fill="#00ff88" font-family="monospace" font-size="13">[BIOS / UEFI OEM + REGISTRY READ]</text>',
+    '<text x="24" y="295" fill="#ff77b7" font-family="monospace" font-size="13">SYS.SECURITY // WIN_KEY_VIEWER v1.0</text>',
+    '</svg>'
+  ].join("")
+};
+const projects = [
+  {
+    id: 1,
+    title: "DnsSiteChecker",
+    category: "utility",
+    categoryLabel: "УТИЛИТА",
+    version: "v1.0 • PORTABLE",
+    fileName: "DnsSiteChecker.zip",
+    filePath: "https://disk.yandex.ru/d/-buDq0LGj8RHmw",
+    shortDesc: "Инструмент для проверки DNS-резолвинга, доступности сайтов и диагностики сетевых маршрутов.",
+    fullDesc: "Быстрая портативная утилита для проверки отклика доменов, тестирования DNS-серверов и выявления блокировок или задержек соединения. Распакуй архив и запускай без установки.",
+    tags: ["DNS", "Network", "Utility", "Windows"],
+    artworkKey: "radar",
+    mediaType: "image",
+    mediaUrl: "img/dnssitechecker.png", screenshots: ["img/dnssitechecker.png", "img/dnssitechecker_2.png"]
+  },
+  {
+    id: 2,
+    title: "TarkovQuests Portable",
+    category: "game",
+    categoryLabel: "ИГРЫ / ГАЙДЫ",
+    version: "PORTABLE • ZIP",
+    fileName: "TarkovQuests_Portable.zip",
+    filePath: "https://disk.yandex.ru/d/3cr8M8GjR8FPYg",
+    shortDesc: "Автономный гайд и трекер квестов Escape from Tarkov с 3D-картами, скриншотами и обновлением базы.",
+    fullDesc: "Полностью автономное десктоп-приложение для отслеживания квестов в Escape from Tarkov. Включает интерактивные карты, скриншоты целей и кнопку онлайн-обновления заданий после патчей.",
+    tags: ["EFT", "C# / WPF", "Quest Tracker", "Portable"],
+    artworkKey: "tarkovMap",
+    mediaType: "image",
+    mediaUrl: "img/tarkovquests.png", screenshots: ["img/tarkovquests.png", "img/tarkovquests_2.png", "img/tarkovquests_3.png"]
+  },
+  {
+    id: 3,
+    title: "TarkovCalc Portable",
+    category: "game",
+    categoryLabel: "ИГРЫ / ГАЙДЫ",
+    version: "v3.0 • PORTABLE",
+    fileName: "TarkovCalc_Portable.zip",
+    filePath: "https://disk.yandex.ru/d/uuy5Kve7l1TLjA",
+    shortDesc: "Калькулятор цен барахолки и торговцев Escape from Tarkov (PvP / PvE) с трекером предметов.",
+    fullDesc: "Экономический терминал для Escape from Tarkov: актуальные цены барахолки и скупщиков, расчёт стоимости за 1 слот, избранное и трекер предметов для квестов и убежища.",
+    tags: ["EFT", "Flea Market", "PvE / PvP", "Portable"],
+    artworkKey: "terminal",
+    mediaType: "image",
+    mediaUrl: "img/tarkovcalc.png", screenshots: ["img/tarkovcalc.png", "img/tarkovcalc_2.png"]
+  },
+  {
+    id: 4,
+    title: "SoundHelper",
+    category: "program",
+    categoryLabel: "ПРОГРАММА",
+    version: "v1.0 • ZIP",
+    fileName: "SoundHelper.zip",
+    filePath: "https://disk.yandex.ru/d/xTsvy3iCKBRkEw",
+    shortDesc: "Менеджер аудиопрофилей Equalizer APO с автопереключением под игры и голосовую связь.",
+    fullDesc: "Компактный помощник для работы со звуком в Windows: быстрое переключение пресетов эквалайзера и компрессора, автоматический выбор профиля при запуске игр. Запускается от имени администратора.",
+    tags: ["Audio", "Equalizer APO", "Windows", "Desktop"],
+    artworkKey: "equalizer",
+    mediaType: "image",
+    mediaUrl: "img/soundhelper.png", screenshots: ["img/soundhelper.png"]
+  },
+  {
+    id: 5,
+    title: "Windows Key Viewer",
+    category: "utility",
+    categoryLabel: "УТИЛИТА",
+    version: "v1.0 • PORTABLE",
+    fileName: "win_key_viewer.zip",
+    filePath: "https://disk.yandex.ru/d/zs96rffa2S_WkQ",
+    shortDesc: "Лёгкая утилита для мгновенного просмотра и копирования ключа активации Windows из BIOS и реестра.",
+    fullDesc: "Портативная утилита для Windows 10 и Windows 11: считывает OEM-ключ лицензии, вшитый в BIOS/UEFI материнской платы, а также расшифровывает текущий ключ из реестра системы в один клик.",
+    tags: ["Windows", "License Key", "BIOS / UEFI", "Utility"],
+    artworkKey: "keyShield",
+    mediaType: "image",
+    mediaUrl: "img/winkeyviewer.png", screenshots: ["img/winkeyviewer.png"]
+  },
+  {
+    id: 6,
+    title: "SYNTHWAVE // 3D HIGHWAY",
+    category: "media",
+    categoryLabel: "МЕДИА / 3D",
+    version: "WEBGL 3D • 4K PNG",
+    fileName: "NEXUS_LAB_Wallpaper_FullHD.png",
+    filePath: "#3d-wallpaper",
+    shortDesc: "Бесконечный полёт над неоновой киберпанк-магистралью в реальном времени с ретро-солнцем, горами и гиперпрыжком.",
+    fullDesc: "Интерактивная 3D-сцена в стиле Synthwave / Outrun: управляйте полётом мышкой или пальцем, включайте гиперпрыжок, переключайте неоновые палитры и скачивайте кадр в Full HD 1920×1080.",
+    tags: ["3D Graphics", "Interactive", "Cyberpunk", "Wallpaper"],
+    artworkKey: "core3d",
+    mediaType: "3d",
+    mediaUrl: ""
+  },
+  {
+    id: 7,
+    title: "GRAVITY // Particle Vortex",
+    category: "media",
+    categoryLabel: "МЕДИА / 3D",
+    version: "PHYSICS SIM • FULL HD",
+    fileName: "NEXUS_Particle_Art_1080p.png",
+    filePath: "#vortex-sim",
+    shortDesc: "Интерактивный симулятор 1 500 неоновых частиц: магнитное поле, ударная волна при клике и сборка голограмм.",
+    fullDesc: "Физическая симуляция в реальном времени: водите мышкой или пальцем для создания гравитационной воронки, кликайте для взрыва ударной волны или собирайте частицы в неоновую голограмму NEXUS // LAB.",
+    tags: ["Particles", "Physics", "Interactive", "Cyberpunk"],
+    artworkKey: "vortexArt",
+    mediaType: "vortex",
+    mediaUrl: ""
+  },
+  {
+    id: 8,
+    title: "TARKOV // Loot & Extract",
+    category: "game",
+    categoryLabel: "ИГРЫ / ГАЙДЫ",
+    version: "MINI-GAME • HTML5",
+    fileName: "Браузерная мини-игра",
+    filePath: "#tarkov-game",
+    shortDesc: "Тактическая мини-игра прямо на сайте: лутай схроны, выбивай LEDX и видеокарты и успей на выход до таймера!",
+    fullDesc: "Мини-игра по мотивам Escape from Tarkov: за 30 секунд обыскивайте тактические контейнеры, собирайте редкий лут (LEDX, GPU, Bitcoin), избегайте растяжек и нажмите ЭВАКУАЦИЯ до обнуления таймера, иначе весь лут сгорит!",
+    tags: ["Mini-Game", "EFT", "Loot Run", "Browser"],
+    artworkKey: "tarkovGameArt",
+    mediaType: "tarkovgame",
+    mediaUrl: ""
+  }
+];
+const grid = document.getElementById("projectsGrid");
+const tabBtns = document.querySelectorAll(".tab-card");
+const searchInput = document.getElementById("searchInput");
+
+const hudTag = document.getElementById("hud-project-tag");
+const hudTitle = document.getElementById("hud-title");
+const hudDesc = document.getElementById("hud-desc");
+const hudDownloadBtn = document.getElementById("hud-download-btn");
+const hudDetailsBtn = document.getElementById("hud-details-btn");
+const hudVisualFrame = document.getElementById("hudVisualFrame");
+
+const modal = document.getElementById("projectModal");
+const closeModalBtn = document.getElementById("closeModalBtn");
+let currentFeatured = projects[0];
+
+function getProjectVisualHtml(project) {
+  var fallbackSvg = cyberArtworks[project.artworkKey] || cyberArtworks.terminal;
+  if (project.mediaType === "image" && project.mediaUrl) {
+    return '<img src="' + project.mediaUrl + '" alt="' + project.title + '" onerror="this.outerHTML=decodeURIComponent(\'' + encodeURIComponent(fallbackSvg) + '\')" />';
+  }
+  return fallbackSvg;
+}
+
+function updateCategoryCounts() {
+  document.getElementById("count-all").textContent = projects.length;
+  document.getElementById("count-utility").textContent = projects.filter(p => p.category === "utility").length;
+  document.getElementById("count-program").textContent = projects.filter(p => p.category === "program").length;
+  document.getElementById("count-game").textContent = projects.filter(p => p.category === "game").length;
+  document.getElementById("count-media").textContent = projects.filter(p => p.category === "media").length;
+}
+
+function updateHudStage(project, index) {
+  if (!project) return;
+  currentFeatured = project;
+  hudTag.textContent = "ACTIVE MODULE // 0" + (index + 1) + " • " + project.categoryLabel;
+  hudTitle.textContent = project.title;
+  hudDesc.textContent = project.shortDesc;
+  hudDownloadBtn.href = project.filePath; if (project.mediaType === "3d") { hudDownloadBtn.removeAttribute("target"); hudDownloadBtn.onclick = function(e){ e.preventDefault(); window.downloadNexusWallpaper(); }; } else { hudDownloadBtn.onclick = null; }
+  hudDownloadBtn.removeAttribute("download");
+  hudDownloadBtn.target = "_blank";
+  hudDownloadBtn.rel = "noopener";
+  hudDownloadBtn.innerHTML = "<span>⬇ СКАЧАТЬ " + project.fileName + "</span>";
+  hudVisualFrame.innerHTML = getProjectVisualHtml(project);
+}
+
+hudDetailsBtn.addEventListener("click", () => openModal(currentFeatured)); hudVisualFrame.addEventListener("click", () => openModal(currentFeatured));
+
+function renderProjects(filter = "all", query = "") {
+  grid.innerHTML = "";
+  const q = query.trim().toLowerCase();
+  const filtered = projects.filter(item =>
+    (filter === "all" || item.category === filter) &&
+    (item.title.toLowerCase().includes(q) || item.shortDesc.toLowerCase().includes(q) || item.tags.some(t => t.toLowerCase().includes(q)))
+  );
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<p style="color: var(--text-muted); grid-column: 1/-1; padding: 20px 0;">[!] В этой вкладке пока пусто или по запросу ничего не найдено.</p>';
+    return;
+  }
+
+  filtered.forEach((project, idx) => {
+    const card = document.createElement("article");
+    card.className = "project-card";
+    const tagsHtml = project.tags.map(t => '<span class="tag">#' + t + '</span>').join("");
+    card.innerHTML =
+      '<div class="card-cover">' + getProjectVisualHtml(project) +
+      '<div class="card-cover-badges"><span class="card-badge">' + project.categoryLabel + '</span><span class="card-format">.ZIP</span></div></div>' +
+      '<div class="card-body"><h3 class="card-title">' + project.title + '</h3>' +
+      '<p class="card-desc">' + project.shortDesc + '</p>' +
+      '<div class="card-tags">' + tagsHtml + '</div>' +
+      '<div class="card-actions">' +
+      '<a href="' + project.filePath + '" target="_blank" rel="noopener" class="btn-card-download">⬇ СКАЧАТЬ</a>' +
+      '<button type="button" class="btn-card-info" data-id="' + project.id + '">ОБЗОР</button>' +
+      '</div></div>';
+
+    card.addEventListener("mouseenter", () => updateHudStage(project, idx));
+    card.querySelector(".btn-card-info").addEventListener("click", () => openModal(project)); card.querySelector(".card-cover").addEventListener("click", () => openModal(project));
+    grid.appendChild(card);
+  });
+}
+function openModal(project) {
+  if (!project) return;
+  document.getElementById("modalCategory").textContent = project.categoryLabel;
+  document.getElementById("modalTitle").textContent = project.title;
+  document.getElementById("modalVersion").textContent = project.version;
+  document.getElementById("modalFullDesc").textContent = project.fullDesc;
+  document.getElementById("modalFileName").textContent = project.fileName + " (Яндекс Диск)";
+
+  const dlLink = document.getElementById("modalDownloadLink");
+  dlLink.href = project.filePath;
+  dlLink.removeAttribute("download");
+  dlLink.target = "_blank";
+  dlLink.rel = "noopener";
+  dlLink.textContent = "⬇ СКАЧАТЬ С ЯНДЕКС ДИСКА";
+
+  document.getElementById("modalTags").innerHTML = project.tags.map(t => '<span class="tag">#' + t + '</span>').join("");
+
+  const previewBox = document.getElementById("modalPreviewBox");
+  const shots = (project.screenshots && project.screenshots.length > 0) ? project.screenshots : [project.mediaUrl];
+  if (shots.length > 1) {
+    window._modalShots = shots;
+    window._modalIdx = 0;
+    window.setModalShot = function (idx) {
+      const total = window._modalShots.length;
+      window._modalIdx = (idx + total) % total;
+      const mainImg = document.getElementById("modalMainImg");
+      const counter = document.getElementById("modalShotCounter");
+      if (mainImg) mainImg.src = window._modalShots[window._modalIdx];
+      if (counter) counter.textContent = (window._modalIdx + 1) + " / " + total;
+      document.querySelectorAll(".modal-thumb").forEach((el, i) => {
+        el.style.borderColor = (i === window._modalIdx) ? "var(--neon-cyan)" : "rgba(255,255,255,0.15)";
+        el.style.opacity = (i === window._modalIdx) ? "1" : "0.6";
+      });
+    };
+
+    const thumbs = shots.map((src, i) =>
+      '<img class="modal-thumb" src="' + src + '" onclick="window.setModalShot(' + i + ')" style="height:52px;width:82px;flex:0 0 auto;object-fit:cover;cursor:pointer;border:2px solid ' + (i === 0 ? 'var(--neon-cyan)' : 'rgba(255,255,255,0.15)') + ';opacity:' + (i === 0 ? '1' : '0.6') + ';border-radius:4px;" />'
+    ).join("");
+
+    previewBox.innerHTML =
+      '<div style="display:flex;flex-direction:column;gap:10px;width:100%;">' +
+        '<div style="position:relative;display:flex;align-items:center;justify-content:center;background:#060912;border-radius:4px;overflow:hidden;">' +
+          '<button type="button" id="modalPrevBtn" style="position:absolute;left:8px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--neon-cyan);background:rgba(7,8,13,0.85);color:#fff;font-size:16px;cursor:pointer;">◀</button>' +
+          '<img id="modalMainImg" src="' + shots[0] + '" style="width:100%;max-height:60vh;object-fit:contain;display:block;" />' +
+          '<button type="button" id="modalNextBtn" style="position:absolute;right:8px;z-index:5;width:38px;height:38px;border-radius:50%;border:1px solid var(--neon-cyan);background:rgba(7,8,13,0.85);color:#fff;font-size:16px;cursor:pointer;">▶</button>' +
+          '<span id="modalShotCounter" style="position:absolute;bottom:8px;right:10px;background:rgba(7,8,13,0.85);color:var(--neon-cyan);padding:2px 8px;font-size:11px;border:1px solid rgba(0,243,255,0.3);border-radius:3px;">1 / ' + shots.length + '</span>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;justify-content:center;overflow-x:auto;padding-bottom:4px;">' + thumbs + '</div>' +
+      '</div>';
+
+    document.getElementById("modalPrevBtn").addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); window.setModalShot(window._modalIdx - 1); }); document.getElementById("modalNextBtn").addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); window.setModalShot(window._modalIdx + 1); }); let touchStartX = 0;
+    const mainImg = document.getElementById("modalMainImg");
+    mainImg.addEventListener("touchstart", e => { touchStartX = e.changedTouches[0].screenX; }, { passive: true });
+    mainImg.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(dx) > 40) window.setModalShot(window._modalIdx + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  } else if (project.mediaType === "tarkovgame") {
+    previewBox.innerHTML = '<div id="tarkovGameContainer" onclick="event.stopPropagation()" style="width:100%;"></div>';
+    setTimeout(function () { initTarkovMiniGame("tarkovGameContainer"); }, 30);
+    dlLink.href = "#tarkov-game";
+    dlLink.removeAttribute("target");
+    dlLink.textContent = "🎮 НОВЫЙ РЕЙД (ЗАНОВО)";
+    dlLink.href = "javascript:void(0)"; dlLink.onclick = function (e) { e.preventDefault(); e.stopPropagation(); initTarkovMiniGame("tarkovGameContainer"); };
+  } else if (project.mediaType === "vortex") {
+    previewBox.innerHTML =
+      '<div onclick="event.stopPropagation()" style="display:flex;flex-direction:column;gap:10px;width:100%;">' +
+        '<canvas id="vortexCanvas" style="touch-action:none;height:390px;width:100%;border-radius:4px;cursor:crosshair;"></canvas>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;padding:4px 0;">' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;" onclick="window.setVortexMode(\'attract\')">🧲 МАГНИТ</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;border-color:#ff007f;color:#ff007f;" onclick="window.setVortexMode(\'repel\')">💥 ОТТАЛКИВАНИЕ</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;border-color:#00ff88;color:#00ff88;" onclick="window.setVortexMode(\'text\')">✨ ГОЛОГРАММА NEXUS</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;" onclick="window.blastVortex()">⚡ УДАРНАЯ ВОЛНА</button>' +
+        '</div>' +
+      '</div>';
+    setTimeout(function () { initParticleVortex("vortexCanvas"); }, 40);
+    dlLink.href = "#vortex-sim";
+    dlLink.removeAttribute("target");
+    dlLink.textContent = "⬇ СКАЧАТЬ КАДР ЧАСТИЦ (FULL HD PNG)";
+    dlLink.onclick = function (e) { e.preventDefault(); window.downloadVortexWallpaper(); };
+  } else if (project.mediaType === "3d") {
+    previewBox.innerHTML =
+      '<div onclick="event.stopPropagation()" style="display:flex;flex-direction:column;gap:10px;width:100%;">' +
+        '<canvas id="nexus3dCanvas" style="touch-action:none;height:390px;width:100%;border-radius:4px;"></canvas>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;padding:4px 0;">' +
+          '<button type="button" id="btnWarp" class="btn-cyber-secondary" style="padding:6px 12px;font-size:11px;border-color:#ff007f;color:#ff007f;" onclick="window.toggle3DWarp()">⚡ ГИПЕРПРЫЖОК</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;border-color:#00f3ff;color:#00f3ff;" onclick="window.set3DTheme(\'cyber\')">OUTRUN CYBER</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;border-color:#00ff88;color:#00ff88;" onclick="window.set3DTheme(\'matrix\')">MATRIX GRID</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;border-color:#facc15;color:#facc15;" onclick="window.set3DTheme(\'gold\')">TARKOV SUNSET</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;" onclick="window.toggle3DSpin()">ПАУЗА / ПУСК</button>' +
+        '</div>' +
+      '</div>';
+    setTimeout(function () { initInteractive3D("nexus3dCanvas"); }, 40);
+    dlLink.href = "#3d-wallpaper";
+    dlLink.removeAttribute("target");
+    dlLink.textContent = "⬇ СКАЧАТЬ КАДР ТРАССЫ (FULL HD PNG)";
+    dlLink.onclick = function (e) { e.preventDefault(); window.downloadNexusWallpaper(); };
+  } else {
+    dlLink.onclick = null;
+    previewBox.innerHTML = getProjectVisualHtml(project);
+  }
+  modal.classList.add("open");
+}
+
+closeModalBtn.addEventListener("click", () => modal.classList.remove("open"));
+modal.addEventListener("click", e => { if (e.target === modal) if (document.activeElement) document.activeElement.blur(); modal.classList.remove("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("open")) if (document.activeElement) document.activeElement.blur(); modal.classList.remove("open"); });
+
+let activeFilter = "all";
+tabBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    tabBtns.forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.filter;
+    renderProjects(activeFilter, searchInput.value);
+  });
+});
+
+searchInput.addEventListener("input", () => renderProjects(activeFilter, searchInput.value));
+
+const canvas = document.getElementById("cyberCanvas");
+const ctx = canvas.getContext("2d");
+let t = 0;
+function resizeCanvas() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; }
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function animateHud() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.beginPath();
+  for (let x = 0; x < canvas.width; x += 6) {
+    const y = canvas.height / 2 + Math.sin(x * 0.012 + t) * 28 + Math.cos(x * 0.025 - t * 1.4) * 12;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.strokeStyle = "rgba(0, 243, 255, 0.55)"; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.beginPath();
+  for (let x2 = 0; x2 < canvas.width; x2 += 8) {
+    const y2 = canvas.height / 2 + Math.cos(x2 * 0.01 - t * 0.9) * 34;
+    if (x2 === 0) ctx.moveTo(x2, y2); else ctx.lineTo(x2, y2);
+  }
+  ctx.strokeStyle = "rgba(255, 0, 127, 0.4)"; ctx.lineWidth = 1.5; ctx.stroke();
+  t += 0.03;
+  requestAnimationFrame(animateHud);
+}
+
+updateCategoryCounts();
+renderProjects();
+updateHudStage(projects[0], 0);
+animateHud();
+
+const feedbackForm = document.getElementById("feedbackForm");
+if (feedbackForm) {
+  feedbackForm.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const statusEl = document.getElementById("feedbackStatus");
+    const btn = document.getElementById("feedbackSubmitBtn");
+    const formData = new FormData(feedbackForm);
+    const key = formData.get("access_key");
+    if (!key || key.includes("ВСТАВЬ_СЮДА")) {
+      const mail = document.getElementById("ownerMailLink").textContent.trim();
+      const subj = encodeURIComponent("[NEXUS LAB] " + formData.get("topic"));
+      const body = encodeURIComponent("От: " + formData.get("name") + " (" + formData.get("contact") + ")\n\n" + formData.get("message"));
+      window.location.href = "mailto:" + mail + "?subject=" + subj + "&body=" + body;
+      statusEl.textContent = "✅ Открыт почтовый клиент!";
+      return;
+    }
+    btn.disabled = true; statusEl.textContent = "⏳ Отправка...";
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", { method: "POST", body: formData });
+      const data = await res.json();
+      if (data.success) { statusEl.textContent = "✅ Отправлено!"; feedbackForm.reset(); }
+      else throw new Error("Err");
+    } catch (err) { statusEl.textContent = "⚠️ Напишите на почту слева."; }
+    finally { btn.disabled = false; }
+  });
+}
+
+
+function initInteractive3D(canvasId) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx3 = c.getContext("2d");
+  c.width = c.parentElement.clientWidth || 780;
+  c.height = 390;
+
+  let zOffset = 0, speed = 0.22, warp = false, paused = false;
+  let camX = 0, camY = 1.65, targetCamX = 0, targetCamY = 1.65;
+  let theme = {
+    skyTop: "#05030d", skyBot: "#1c092d",
+    sunTop: "#ffea00", sunBot: "#ff007f",
+    road: "#00f3ff", mountain: "#ff007f",
+    rgbRoad: "0,243,255", rgbMtn: "255,0,127",
+    name: "OUTRUN_CYBER"
+  };
+
+  window.toggle3DSpin = function () { paused = !paused; };
+  window.toggle3DWarp = function () {
+    warp = !warp;
+    speed = warp ? 0.78 : 0.22;
+    const b = document.getElementById("btnWarp");
+    if (b) b.style.background = warp ? "rgba(255,0,127,0.3)" : "rgba(0,243,255,0.08)";
+  };
+  window.set3DTheme = function (t) {
+    if (t === "matrix") {
+      theme = { skyTop: "#020a05", skyBot: "#062612", sunTop: "#a7f3d0", sunBot: "#00ff88", road: "#00ff88", mountain: "#059669", rgbRoad: "0,255,136", rgbMtn: "5,150,105", name: "MATRIX_GRID" };
+    } else if (t === "gold") {
+      theme = { skyTop: "#0b0704", skyBot: "#291506", sunTop: "#fef08a", sunBot: "#f97316", road: "#facc15", mountain: "#ea580c", rgbRoad: "250,204,21", rgbMtn: "234,88,12", name: "TARKOV_SUNSET" };
+    } else {
+      theme = { skyTop: "#05030d", skyBot: "#1c092d", sunTop: "#ffea00", sunBot: "#ff007f", road: "#00f3ff", mountain: "#ff007f", rgbRoad: "0,243,255", rgbMtn: "255,0,127", name: "OUTRUN_CYBER" };
+    }
+  };
+
+  c.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
+  c.addEventListener("pointermove", function (e) {
+    const r = c.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
+    targetCamX = nx * 2.4;
+    targetCamY = 1.65 - ny * 0.55;
+  });
+
+  // Звёзды в небе
+  const stars = [];
+  for (let i = 0; i < 90; i++) {
+    stars.push({ x: Math.random(), y: Math.random() * 0.52, s: 0.7 + Math.random() * 1.6, a: 0.3 + Math.random() * 0.7 });
+  }
+
+  // Генератор высоты гор по бокам трассы
+  function getMountainHeight(x, zStep) {
+    const absX = Math.abs(x);
+    if (absX < 3.4) return 0; // ровная магистраль по центру
+    const ridge = Math.sin(x * 0.65 + zStep * 0.35) * Math.cos(zStep * 0.28 - x * 0.4);
+    const factor = Math.min(1, (absX - 3.4) / 6.0);
+    return Math.max(0, (Math.abs(ridge) * 3.8 + 0.4) * factor);
+  }
+
+  function drawHighway(ctx, w, h, isWall) {
+    const horizonY = h * 0.50;
+
+    // 1. Градиент неба
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, theme.skyTop);
+    sky.addColorStop(1, theme.skyBot);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, horizonY + 2);
+
+    // 2. Звёзды
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      ctx.fillStyle = "rgba(255,255,255," + st.a + ")";
+      ctx.fillRect(st.x * w, st.y * h, st.s * (isWall ? 1.6 : 1), st.s * (isWall ? 1.6 : 1));
+    }
+
+    // 3. Огромное ретро-солнце с горизонтальными полосами
+    const sunR = Math.min(w, h) * 0.24;
+    const sunX = w * 0.5 - camX * (isWall ? 35 : 18);
+    const sunY = horizonY - sunR * 0.18;
+    const sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+    sunGrad.addColorStop(0, theme.sunTop);
+    sunGrad.addColorStop(1, theme.sunBot);
+
+    ctx.save();
+    ctx.shadowColor = theme.sunBot;
+    ctx.shadowBlur = isWall ? 45 : 26;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+    ctx.fillStyle = sunGrad;
+    ctx.fill();
+    ctx.restore();
+
+    // Полосы выреза в нижней части солнца
+    ctx.fillStyle = theme.skyBot;
+    for (let stripe = 0; stripe < 6; stripe++) {
+      const sy = sunY + sunR * (0.12 + stripe * 0.14);
+      const sh = sunR * (0.02 + stripe * 0.014);
+      ctx.fillRect(sunX - sunR - 5, sy, sunR * 2 + 10, sh);
+    }
+
+    // 4. Земля под трассой
+    ctx.fillStyle = "#06050e";
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    // 5. 3D-сетка магистрали и полигональных гор
+    const fov = isWall ? 520 : 250;
+    const cols = 26;
+    const rows = 26;
+    const xRange = 13;
+    const zNear = 1.2;
+    const zStepSize = 1.15;
+    const fracZ = zOffset % zStepSize;
+    const baseStep = Math.floor(zOffset / zStepSize);
+
+    function proj3D(wx, wy, wz) {
+      const rx = wx - camX;
+      const ry = wy - camY;
+      const sc = fov / wz;
+      return { x: w * 0.5 + rx * sc, y: horizonY - ry * sc };
+    }
+
+    // Рисуем от дальнего горизонта к камере
+    for (let r = rows - 1; r >= 0; r--) {
+      const z1 = zNear + r * zStepSize - fracZ;
+      const z2 = z1 + zStepSize;
+      if (z1 <= 0.4) continue;
+
+      const step1 = baseStep + r;
+      const step2 = baseStep + r + 1;
+      const alpha = Math.max(0.05, Math.min(1, 1 - (r / rows)));
+
+      for (let col = 0; col < cols; col++) {
+        const x1 = -xRange + (col / cols) * (xRange * 2);
+        const x2 = -xRange + ((col + 1) / cols) * (xRange * 2);
+
+        const h11 = getMountainHeight(x1, step1);
+        const h21 = getMountainHeight(x2, step1);
+        const h12 = getMountainHeight(x1, step2);
+        const h22 = getMountainHeight(x2, step2);
+
+        const p11 = proj3D(x1, h11, z1);
+        const p21 = proj3D(x2, h21, z1);
+        const p22 = proj3D(x2, h22, z2);
+        const p12 = proj3D(x1, h12, z2);
+
+        const isRoad = Math.abs(x1 + x2) * 0.5 < 3.4;
+
+        ctx.beginPath();
+        ctx.moveTo(p11.x, p11.y);
+        ctx.lineTo(p21.x, p21.y);
+        ctx.lineTo(p22.x, p22.y);
+        ctx.lineTo(p12.x, p12.y);
+        ctx.closePath();
+
+        if (!isRoad) {
+          ctx.fillStyle = "rgba(8, 6, 18, " + (0.85 * alpha).toFixed(2) + ")";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(" + theme.rgbMtn + ", " + (0.75 * alpha).toFixed(2) + ")";
+        } else {
+          ctx.fillStyle = "rgba(" + theme.rgbRoad + ", " + (0.04 * alpha).toFixed(2) + ")";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(" + theme.rgbRoad + ", " + (0.85 * alpha).toFixed(2) + ")";
+        }
+        ctx.lineWidth = isWall ? 1.6 : 1.1;
+        ctx.stroke();
+      }
+    }
+
+    // Неоновая линия горизонта
+    ctx.save();
+    ctx.shadowColor = theme.road;
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = theme.road;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(w, horizonY);
+    ctx.stroke();
+    ctx.restore();
+
+    if (isWall) {
+      ctx.fillStyle = "#ffffff"; ctx.font = "bold 48px monospace"; ctx.fillText("NEXUS // LAB", 70, h - 95);
+      ctx.fillStyle = theme.road; ctx.font = "bold 22px monospace"; ctx.fillText("SYNTHWAVE 3D ENGINE // " + theme.name, 70, h - 55);
+    } else {
+      ctx.fillStyle = theme.road; ctx.font = "12px monospace";
+      ctx.fillText("SPEED: " + Math.round(speed * 1100) + " KM/H | MOVE MOUSE OR FINGER TO STEER | " + theme.name, 14, h - 14);
+    }
+  }
+
+  window.downloadNexusWallpaper = function () {
+    const w = document.createElement("canvas"); w.width = 1920; w.height = 1080;
+    drawHighway(w.getContext("2d"), 1920, 1080, true);
+    const a = document.createElement("a"); a.download = "NEXUS_SYNTHWAVE_1080p.png"; a.href = w.toDataURL("image/png"); a.click();
+  };
+
+  function loop() {
+    if (!document.getElementById(canvasId)) return;
+    if (!paused) zOffset += speed;
+    camX += (targetCamX - camX) * 0.08;
+    camY += (targetCamY - camY) * 0.08;
+    drawHighway(ctx3, c.width, c.height, false);
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+function initParticleVortex(canvasId) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx = c.getContext("2d");
+  c.width = c.parentElement.clientWidth || 780;
+  c.height = 390;
+
+  let mode = "attract";
+  let pointer = { x: c.width / 2, y: c.height / 2, active: false };
+  const count = 1100;
+  const pts = [];
+
+  // Генерируем целевые точки для режима голограммы "NEXUS // LAB"
+  function getTextTargets() {
+    const tmp = document.createElement("canvas");
+    tmp.width = c.width; tmp.height = c.height;
+    const tctx = tmp.getContext("2d");
+    tctx.fillStyle = "#fff";
+    tctx.font = "bold " + Math.min(82, Math.floor(c.width / 8.5)) + "px monospace";
+    tctx.textAlign = "center";
+    tctx.textBaseline = "middle";
+    tctx.fillText("NEXUS // LAB", c.width / 2, c.height / 2);
+    const img = tctx.getImageData(0, 0, c.width, c.height).data;
+    const coords = [];
+    for (let y = 0; y < c.height; y += 5) {
+      for (let x = 0; x < c.width; x += 5) {
+        if (img[(y * c.width + x) * 4 + 3] > 128) coords.push({ x: x, y: y });
+      }
+    }
+    return coords;
+  }
+
+  let targets = getTextTargets();
+  for (let i = 0; i < count; i++) {
+    const tgt = targets.length > 0 ? targets[i % targets.length] : { x: Math.random() * c.width, y: Math.random() * c.height };
+    pts.push({
+      x: Math.random() * c.width,
+      y: Math.random() * c.height,
+      vx: (Math.random() - 0.5) * 3,
+      vy: (Math.random() - 0.5) * 3,
+      tx: tgt.x,
+      ty: tgt.y,
+      col: i % 3 === 0 ? "#ff007f" : (i % 3 === 1 ? "#00f3ff" : "#a855f7"),
+      sz: 1.4 + (i % 2)
+    });
+  }
+
+  window.setVortexMode = function (m) { mode = m; };
+  window.blastVortex = function () {
+    for (let i = 0; i < pts.length; i++) {
+      const dx = pts[i].x - c.width / 2;
+      const dy = pts[i].y - c.height / 2;
+      const dist = Math.hypot(dx, dy) || 1;
+      pts[i].vx += (dx / dist) * (12 + Math.random() * 10);
+      pts[i].vy += (dy / dist) * (12 + Math.random() * 10);
+    }
+  };
+
+  c.addEventListener("click", function (e) {
+    e.preventDefault(); e.stopPropagation();
+    const r = c.getBoundingClientRect();
+    const cx = e.clientX - r.left, cy = e.clientY - r.top;
+    for (let i = 0; i < pts.length; i++) {
+      const dx = pts[i].x - cx, dy = pts[i].y - cy;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < 220) {
+        pts[i].vx += (dx / d) * 14;
+        pts[i].vy += (dy / d) * 14;
+      }
+    }
+  });
+
+  c.addEventListener("pointermove", function (e) {
+    const r = c.getBoundingClientRect();
+    pointer.x = e.clientX - r.left;
+    pointer.y = e.clientY - r.top;
+    pointer.active = true;
+  });
+  c.addEventListener("pointerleave", function () { pointer.active = false; });
+
+  window.downloadVortexWallpaper = function () {
+    const w = document.createElement("canvas");
+    w.width = 1920; w.height = 1080;
+    const wg = w.getContext("2d");
+    wg.fillStyle = "#05070e"; wg.fillRect(0, 0, 1920, 1080);
+    const sx = 1920 / c.width, sy = 1080 / c.height;
+    for (let i = 0; i < pts.length; i++) {
+      wg.fillStyle = pts[i].col;
+      wg.fillRect(pts[i].x * sx, pts[i].y * sy, 3.2, 3.2);
+    }
+    wg.fillStyle = "#ffffff"; wg.font = "bold 42px monospace";
+    wg.fillText("NEXUS // LAB — PARTICLE VORTEX", 70, 1010);
+    const a = document.createElement("a");
+    a.download = "NEXUS_Particle_Art_1080p.png";
+    a.href = w.toDataURL("image/png");
+    a.click();
+  };
+
+  function animateVortex() {
+    if (!document.getElementById(canvasId)) return;
+    ctx.fillStyle = "rgba(5, 7, 14, 0.24)";
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    const cx = pointer.active ? pointer.x : c.width / 2;
+    const cy = pointer.active ? pointer.y : c.height / 2;
+
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      if (mode === "text") {
+        p.vx += (p.tx - p.x) * 0.045;
+        p.vy += (p.ty - p.y) * 0.045;
+        if (pointer.active) {
+          const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
+          if (d < 75) { p.vx += (dx / d) * 2.5; p.vy += (dy / d) * 2.5; }
+        }
+        p.vx *= 0.84; p.vy *= 0.84;
+      } else {
+        const dx = cx - p.x, dy = cy - p.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        if (mode === "repel" && dist < 240) {
+          p.vx -= (dx / dist) * 0.65;
+          p.vy -= (dy / dist) * 0.65;
+        } else {
+          // Орбитальное закручивание + притяжение
+          p.vx += (dx / dist) * 0.22 - (dy / dist) * 0.14;
+          p.vy += (dy / dist) * 0.22 + (dx / dist) * 0.14;
+        }
+        p.vx *= 0.96; p.vy *= 0.96;
+      }
+
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = c.width; if (p.x > c.width) p.x = 0;
+      if (p.y < 0) p.y = c.height; if (p.y > c.height) p.y = 0;
+
+      ctx.fillStyle = p.col;
+      ctx.fillRect(p.x, p.y, p.sz, p.sz);
+    }
+
+    ctx.fillStyle = "#00f3ff"; ctx.font = "12px monospace";
+    ctx.fillText("PARTICLES: " + count + " | MODE: " + mode.toUpperCase() + " | CLICK TO BLAST WAVE", 14, c.height - 14);
+    requestAnimationFrame(animateVortex);
+  }
+  animateVortex();
+}
+
+
+function initTarkovMiniGame(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  if (window._tarkovTimer) clearInterval(window._tarkovTimer);
+  if (window._scavTimer) clearTimeout(window._scavTimer);
+
+  function playTone(freq, type, dur) {
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = type || "sine"; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(); osc.stop(ac.currentTime + dur);
+    } catch (e) {}
+  }
+
+  const maps = {
+    factory: { name: "🏭 ЗАВОД", time: 20.0, mult: 1.15, trapChance: 0.14, scavChance: 0.22, boss: "ТАГИЛЛА" },
+    customs: { name: "🌲 ТАМОЖНЯ", time: 30.0, mult: 1.0,  trapChance: 0.11, scavChance: 0.16, boss: "РЕШАЛА" },
+    lab:     { name: "🔬 ЛАБОРАТОРИЯ", time: 35.0, mult: 1.6, trapChance: 0.18, scavChance: 0.24, boss: "РЕЙДЕР" }
+  };
+
+  let curMap = maps.customs, timeLeft = 30.0, stashValue = 0, gammaItem = null, hasArmor = false, gameOver = false, combatActive = false;
+  let bestRecord = parseInt(localStorage.getItem("nexus_eft_best") || "0", 10);
+
+  const lootPool = [
+    { name: "Красная ключ-карта", price: 2400000, icon: "💳", color: "#ff0055", rare: true },
+    { name: "LEDX Трансиллюминатор", price: 950000, icon: "💉", color: "#ff007f", rare: true },
+    { name: "Видеокарта GPU", price: 680000, icon: "📟", color: "#00f3ff", rare: true },
+    { name: "Физический Биткоин", price: 540000, icon: "🪙", color: "#facc15", rare: true },
+    { name: "Разведданные", price: 320000, icon: "📁", color: "#a855f7", rare: true },
+    { name: "Золотой череп", price: 150000, icon: "💀", color: "#fb923c", rare: false },
+    { name: "Сгущёнка", price: 48000, icon: "🥫", color: "#94a3b8", rare: false },
+    { name: "Болты и гайки", price: 30000, icon: "🔩", color: "#64748b", rare: false }
+  ];
+
+  function renderLayout() {
+    box.innerHTML =
+      '<div style="background:#070a12;border:1px solid rgba(0,243,255,0.3);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;align-items:center;">' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="eft-map-btn" data-map="factory" style="padding:5px 10px;font-size:11px;background:#121829;color:#cbd5e1;border:1px solid rgba(0,243,255,0.25);cursor:pointer;">🏭 ЗАВОД (20с)</button>' +
+            '<button type="button" class="eft-map-btn" data-map="customs" style="padding:5px 10px;font-size:11px;background:rgba(0,243,255,0.18);color:#fff;border:1px solid #00f3ff;cursor:pointer;">🌲 ТАМОЖНЯ (30с)</button>' +
+            '<button type="button" class="eft-map-btn" data-map="lab" style="padding:5px 10px;font-size:11px;background:#121829;color:#facc15;border:1px solid rgba(250,204,21,0.35);cursor:pointer;">🔬 ЛАБА (x1.6 ЛУТ)</button>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;font-size:11px;">' +
+            '<span id="eftArmorBadge" style="padding:3px 8px;background:#0d1322;border:1px solid #334155;color:#64748b;">🦺 БРОНЯ: НЕТ</span>' +
+            '<span id="eftGammaBadge" style="padding:3px 8px;background:#0d1322;border:1px solid #a855f7;color:#d8b4fe;">🔒 ГАММА: ПУСТО</span>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#0d1322;padding:9px 14px;border-left:3px solid #facc15;">' +
+          '<div><span style="font-size:10px;color:#8892b0;display:block;">В РЮКЗАКЕ:</span><strong id="eftLootSum" style="color:#00ff88;font-size:16px;">0 ₽</strong></div>' +
+          '<div><span style="font-size:10px;color:#8892b0;display:block;">ТАЙМЕР:</span><strong id="eftTimer" style="color:#00f3ff;font-size:16px;">' + curMap.time.toFixed(1) + ' сек</strong></div>' +
+          '<div><span style="font-size:10px;color:#8892b0;display:block;">РЕКОРД:</span><strong id="eftBest" style="color:#facc15;font-size:15px;">' + bestRecord.toLocaleString("ru-RU") + ' ₽</strong></div>' +
+        '</div>' +
+        '<div id="eftCombatBanner" style="display:none;background:rgba(239,68,68,0.18);border:1px solid #ef4444;padding:10px;border-radius:4px;justify-content:space-between;align-items:center;gap:10px;">' +
+          '<span id="eftCombatText" style="color:#fca5a5;font-weight:bold;font-size:12px;">⚠️ ЗАСАДА! ВРАГ НА ПРИЦЕЛЕ!</span>' +
+          '<button type="button" id="eftShootBtn" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;font-weight:bold;font-size:12px;cursor:pointer;border-radius:4px;">🎯 ВЫСТРЕЛИТЬ!</button>' +
+        '</div>' +
+        '<div id="eftGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;"></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">' +
+          '<span id="eftLog" style="font-size:12px;color:#cbd5e1;">Локация: ' + curMap.name + '. Обыскивай ящики!</span>' +
+          '<button type="button" id="eftExtractBtn" style="background:linear-gradient(90deg,#00b347,#059669);color:#fff;border:none;padding:10px 18px;font-family:inherit;font-weight:bold;font-size:13px;cursor:pointer;border-radius:4px;">🚁 ЭВАКУАЦИЯ</button>' +
+        '</div>' +
+      '</div>';
+
+    box.querySelectorAll(".eft-map-btn").forEach(btn => {
+      btn.addEventListener("click", function (e) { e.stopPropagation(); startRaid(maps[btn.dataset.map], btn.dataset.map); });
+    });
+  }
+  function startRaid(selectedMap, mapKey) {
+    if (window._tarkovTimer) clearInterval(window._tarkovTimer);
+    if (window._scavTimer) clearTimeout(window._scavTimer);
+    curMap = selectedMap; timeLeft = curMap.time; stashValue = 0; gammaItem = null; hasArmor = false; gameOver = false; combatActive = false;
+    renderLayout();
+
+    box.querySelectorAll(".eft-map-btn").forEach(b => {
+      const active = b.dataset.map === mapKey;
+      b.style.background = active ? "rgba(0,243,255,0.22)" : "#121829";
+      b.style.borderColor = active ? "#00f3ff" : "rgba(0,243,255,0.25)";
+    });
+
+    const gridEl = document.getElementById("eftGrid"), sumEl = document.getElementById("eftLootSum"), timerEl = document.getElementById("eftTimer");
+    const logEl = document.getElementById("eftLog"), extractBtn = document.getElementById("eftExtractBtn"), armorEl = document.getElementById("eftArmorBadge");
+    const gammaEl = document.getElementById("eftGammaBadge"), combatBanner = document.getElementById("eftCombatBanner"), combatText = document.getElementById("eftCombatText"), shootBtn = document.getElementById("eftShootBtn");
+
+    function triggerCombat() {
+      if (gameOver || combatActive) return;
+      combatActive = true; playTone(180, "sawtooth", 0.25);
+      combatText.textContent = "⚠️ ВНИМАНИЕ! " + curMap.boss + " ВЫШЕЛ ИЗ-ЗА УГЛА! ЖМИ ОГОНЬ!";
+      combatBanner.style.display = "flex";
+      window._scavTimer = setTimeout(function () {
+        if (!combatActive || gameOver) return;
+        combatActive = false; combatBanner.style.display = "none";
+        if (hasArmor) {
+          hasArmor = false; armorEl.textContent = "🦺 БРОНЯ: ПРОБИТА"; armorEl.style.color = "#ef4444";
+          logEl.style.color = "#fb923c"; logEl.textContent = "🛡️ Бронеплита приняла попадание " + curMap.boss + " и спасла вам жизнь!";
+          playTone(140, "square", 0.2);
+        } else {
+          finishRaid(false, "💀 " + curMap.boss + " ПЕРЕХВАТИЛ ВАС В ПЕРЕСТРЕЛКЕ!");
+        }
+      }, 1750);
+    }
+
+    shootBtn.addEventListener("click", function (e) {
+      e.stopPropagation(); if (!combatActive || gameOver) return;
+      clearTimeout(window._scavTimer); combatActive = false; combatBanner.style.display = "none";
+      const bounty = Math.round(250000 * curMap.mult); stashValue += bounty;
+      sumEl.textContent = stashValue.toLocaleString("ru-RU") + " ₽";
+      logEl.style.color = "#00ff88"; logEl.textContent = "🎯 " + curMap.boss + " ЛИКВИДИРОВАН! Трофейный жетон (+" + bounty.toLocaleString("ru-RU") + " ₽)";
+      playTone(620, "triangle", 0.15);
+    });
+
+    function spawnContainers() {
+      gridEl.innerHTML = "";
+      for (let i = 0; i < 12; i++) {
+        const btn = document.createElement("button"); btn.type = "button";
+        btn.style.cssText = "height:64px;background:#121829;border:1px solid rgba(0,243,255,0.28);color:#e6f1ff;font-family:inherit;font-size:12px;cursor:pointer;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;";
+        btn.innerHTML = '<span style="font-size:19px;">📦</span><span style="font-size:10px;color:#8892b0;">ЯЩИК #' + (i + 1) + '</span>';
+
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation(); if (gameOver || combatActive || btn.dataset.opened === "1") return;
+          btn.dataset.opened = "1"; const roll = Math.random();
+
+          if (roll < curMap.scavChance) {
+            btn.style.borderColor = "#ef4444"; btn.innerHTML = '<span style="font-size:19px;">🔫</span><span style="font-size:10px;color:#ef4444;">ЗАСАДА!</span>';
+            triggerCombat(); return;
+          }
+          if (roll < curMap.scavChance + curMap.trapChance) {
+            btn.style.background = "rgba(239,68,68,0.22)"; btn.style.borderColor = "#ef4444";
+            btn.innerHTML = '<span style="font-size:19px;">💣</span><span style="font-size:10px;color:#fca5a5;">РАСТЯЖКА!</span>';
+            if (hasArmor) {
+              hasArmor = false; armorEl.textContent = "🦺 БРОНЯ: ПРОБИТА"; armorEl.style.color = "#ef4444";
+              logEl.style.color = "#fb923c"; logEl.textContent = "💥 РАСТЯЖКА! Бронеплита 6 класса спасла вас!"; playTone(130, "sawtooth", 0.25);
+            } else {
+              playTone(90, "sawtooth", 0.35); finishRaid(false, "💥 ВЫ ПОДОРВАЛИСЬ НА РАСТЯЖКЕ!");
+            }
+            return;
+          }
+          if (roll > 0.86) {
+            if (Math.random() < 0.5) {
+              timeLeft += 6.0; btn.style.borderColor = "#00ff88"; btn.innerHTML = '<span style="font-size:19px;">⚡</span><span style="font-size:10px;color:#00ff88;">+6.0 СЕК</span>';
+              logEl.style.color = "#00ff88"; logEl.textContent = "⚡ Найден стимулятор SJ6! Добавлено +6 секунд!"; playTone(520, "sine", 0.15);
+            } else {
+              hasArmor = true; armorEl.textContent = "🦺 БРОНЯ: 6 КЛАСС"; armorEl.style.color = "#00ff88"; btn.style.borderColor = "#38bdf8";
+              btn.innerHTML = '<span style="font-size:19px;">🦺</span><span style="font-size:10px;color:#38bdf8;">БРОНЯ 6 КЛ.</span>';
+              logEl.style.color = "#38bdf8"; logEl.textContent = "🦺 Найдена бронеплита 6 класса! Защитит от одной растяжки или пули."; playTone(440, "sine", 0.15);
+            }
+            return;
+          }
+
+          const r = Math.random();
+          let item = r < 0.04 ? lootPool[0] : r < 0.12 ? lootPool[1] : r < 0.23 ? lootPool[2] : r < 0.36 ? lootPool[3] : r < 0.50 ? lootPool[4] : r < 0.66 ? lootPool[5] : r < 0.83 ? lootPool[6] : lootPool[7];
+          const finalPrice = Math.round(item.price * curMap.mult);
+          if (item.rare && !gammaItem) {
+            gammaItem = { name: item.name, price: finalPrice };
+            gammaEl.textContent = "🔒 ГАММА: " + (finalPrice / 1000) + "K ₽"; gammaEl.style.color = "#00ff88";
+          }
+          stashValue += finalPrice; sumEl.textContent = stashValue.toLocaleString("ru-RU") + " ₽";
+          btn.style.background = "rgba(0,243,255,0.1)"; btn.style.borderColor = item.color;
+          btn.innerHTML = '<span style="font-size:18px;">' + item.icon + '</span><span style="font-size:10px;color:' + item.color + ';font-weight:bold;">+' + Math.round(finalPrice / 1000) + 'K ₽</span>';
+          logEl.style.color = item.color;
+          logEl.textContent = "Найдено: " + item.name + " (+" + finalPrice.toLocaleString("ru-RU") + " ₽)" + (gammaItem && gammaItem.name === item.name ? " [Спрятано в Гамму!]" : "");
+          playTone(item.rare ? 780 : 480, "sine", 0.12);
+
+          if (Array.from(gridEl.children).filter(el => el.dataset.opened === "1").length === 12 && !gameOver) setTimeout(spawnContainers, 320);
+        });
+        gridEl.appendChild(btn);
+      }
+    }
+
+    function finishRaid(survived, message) {
+      gameOver = true; clearInterval(window._tarkovTimer); clearTimeout(window._scavTimer);
+      combatBanner.style.display = "none"; extractBtn.disabled = true; extractBtn.style.opacity = "0.5";
+      if (survived) {
+        playTone(660, "triangle", 0.25);
+        if (stashValue > bestRecord) { bestRecord = stashValue; localStorage.setItem("nexus_eft_best", String(bestRecord)); document.getElementById("eftBest").textContent = bestRecord.toLocaleString("ru-RU") + " ₽"; }
+        logEl.style.color = "#00ff88"; logEl.textContent = "🚁 ЭВАКУАЦИЯ УСПЕШНА! Вынесено с локации " + curMap.name + ": " + stashValue.toLocaleString("ru-RU") + " ₽";
+      } else {
+        const savedGamma = gammaItem ? gammaItem.price : 0;
+        if (savedGamma > bestRecord) { bestRecord = savedGamma; localStorage.setItem("nexus_eft_best", String(bestRecord)); document.getElementById("eftBest").textContent = bestRecord.toLocaleString("ru-RU") + " ₽"; }
+        stashValue = savedGamma; sumEl.textContent = savedGamma.toLocaleString("ru-RU") + " ₽ (из Гаммы)"; sumEl.style.color = savedGamma > 0 ? "#a855f7" : "#ef4444";
+        logEl.style.color = "#ef4444"; logEl.textContent = message + (savedGamma > 0 ? " Но в подсумке Гамма спасено: " + savedGamma.toLocaleString("ru-RU") + " ₽!" : " Весь лут потерян.");
+      }
+    }
+
+    extractBtn.addEventListener("click", function (e) { e.stopPropagation(); if (!gameOver && !combatActive) finishRaid(true, ""); });
+    spawnContainers();
+
+    window._tarkovTimer = setInterval(function () {
+      if (gameOver || !document.getElementById(containerId)) { clearInterval(window._tarkovTimer); return; }
+      timeLeft -= 0.1;
+      if (timeLeft <= 0) { timeLeft = 0; timerEl.textContent = "0.0 сек"; finishRaid(false, "⌛ ВРЕМЯ РЕЙДА ВЫШЛО (MIA)!"); }
+      else {
+        timerEl.textContent = timeLeft.toFixed(1) + " сек";
+        if (timeLeft < 6) { timerEl.style.color = "#ef4444"; if (Math.abs(timeLeft - Math.round(timeLeft)) < 0.06) playTone(880, "sine", 0.05); }
+        else { timerEl.style.color = "#00f3ff"; }
+      }
+    }, 100);
+  }
+
+  startRaid(maps.customs, "customs");
+}

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS // LAB — Цифровая лаборатория</title>
+  <link rel="icon" type="image/png" href="img/logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="bg-grid"></div>
+
+  <header class="header">
+    <div class="container header-inner">
+      <div class="brand" style="display:flex;align-items:center;gap:14px;"><img src="img/logo.png" alt="NEXUS LAB" class="brand-logo" style="width:54px;height:54px;border:1px solid var(--neon-cyan);box-shadow:0 0 14px rgba(0,243,255,0.35);border-radius:8px;flex-shrink:0;" /><div>
+        <span class="brand-badge">SYS.ROOT // VISUAL ARCHIVE</span>
+        <h1 class="brand-title">NEXUS // LAB</h1>
+        <p class="brand-status">
+          <span class="pulse-dot"></span> STATUS: ONLINE // CODE • TOOLS • GAMES • MEDIA
+        </p>
+      </div>
+
+      <nav class="header-links">
+        <a href="#showcase" class="nav-btn">ВИТРИНА</a><a href="#feedback" class="nav-btn">ОТЗЫВЫ</a>
+        <a href="https://t.me/nexus_lab_official" target="_blank" rel="noopener" class="nav-btn nav-btn-accent">TELEGRAM</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hud-stage">
+      <div class="hud-top-bar">
+        <span id="hud-project-tag" class="hud-pill">ACTIVE MODULE // 01</span>
+        <span class="hud-coords">WINDOWS 10/11 x64 // PORTABLE &amp; FREE</span>
+      </div>
+
+      <div class="hud-canvas-wrap">
+        <canvas id="cyberCanvas"></canvas>
+
+        <div class="hud-content-grid">
+          <div class="hud-overlay-info">
+            <h2 id="hud-title">DnsSiteChecker</h2>
+            <p id="hud-desc">Инструмент для проверки DNS-резолвинга, доступности сайтов и диагностики сетевых маршрутов.</p>
+            <div class="hud-actions">
+              <a id="hud-download-btn" href="downloads/DnsSiteChecker.zip" download="DnsSiteChecker.zip" class="btn-cyber-primary">
+                <span>⬇ СКАЧАТЬ DnsSiteChecker.zip</span>
+              </a>
+              <button id="hud-details-btn" type="button" class="btn-cyber-secondary">ПОДРОБНЕЕ</button>
+            </div>
+          </div>
+
+          <div class="hud-visual-frame" id="hudVisualFrame"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="trust-banner">
+      <span>🛡 ВСЕ УТИЛИТЫ ПРОВЕРЕНЫ</span>
+      <span>•</span>
+      <span>ПОРТАТИВНЫЙ ФОРМАТ (БЕЗ УСТАНОВКИ)</span>
+      <span>•</span>
+      <span>ДЛЯ ПК НА WINDOWS 10 / 11 (x64)</span>
+    </div>
+
+    <section id="showcase" class="controls-bar">
+      <div class="tabs-wrapper" role="tablist">
+        <button type="button" class="tab-card active" data-filter="all">
+          <span class="tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          </span>
+          <span class="tab-label">ВСЕ МОДУЛИ</span>
+          <span class="tab-count" id="count-all">4</span>
+        </button>
+
+        <button type="button" class="tab-card" data-filter="utility">
+          <span class="tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          </span>
+          <span class="tab-label">УТИЛИТЫ</span>
+          <span class="tab-count" id="count-utility">1</span>
+        </button>
+
+        <button type="button" class="tab-card" data-filter="program">
+          <span class="tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </span>
+          <span class="tab-label">ПРОГРАММЫ</span>
+          <span class="tab-count" id="count-program">1</span>
+        </button>
+
+        <button type="button" class="tab-card" data-filter="game">
+          <span class="tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>
+          </span>
+          <span class="tab-label">ИГРЫ / ГАЙДЫ</span>
+          <span class="tab-count" id="count-game">2</span>
+        </button>
+
+        <button type="button" class="tab-card" data-filter="media">
+          <span class="tab-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </span>
+          <span class="tab-label">МЕДИА / 3D</span>
+          <span class="tab-count" id="count-media">0</span>
+        </button>
+      </div>
+
+      <div class="search-wrap">
+        <input type="text" id="searchInput" placeholder="Поиск по базе NEXUS..." />
+      </div>
+    </section>
+
+    <section id="projectsGrid" class="projects-grid"></section>
+
+    <section id="feedback" class="feedback-section">
+      <div class="hud-top-bar">
+        <span class="hud-pill">COMMS_CHANNEL // FEEDBACK &amp; MAIL</span>
+        <span class="hud-coords">DIRECT UPLINK READY</span>
+      </div>
+      <div class="feedback-body">
+        <div class="feedback-info">
+          <h3>ОТЗЫВЫ, ИДЕИ И ПРЕДЛОЖЕНИЯ</h3>
+          <p>Нашли баг в утилите, хотите предложить новую функцию или оставить отзыв? Напишите напрямую разработчику.</p>
+          <div class="direct-mail-box">
+            <span>ПРЯМАЯ ПОЧТА:</span>
+            <a href="mailto:dm.68.reg@gmail.com" id="ownerMailLink">dm.68.reg@gmail.com</a>
+          </div>
+        </div>
+
+        <form id="feedbackForm" class="feedback-form">
+          <input type="hidden" name="access_key" value="ВСТАВЬ_СЮДА_КЛЮЧ_WEB3FORMS" />
+          <div class="form-row">
+            <input type="text" name="name" placeholder="Ваш ник или имя" required />
+            <input type="text" name="contact" placeholder="Ваш Email или @Telegram" required />
+          </div>
+          <select name="topic">
+            <option value="Отзыв о программе">Тема: Отзыв о программе</option>
+            <option value="Предложение / Новая функция">Тема: Предложение / Идея</option>
+            <option value="Сообщить об ошибке">Тема: Сообщить об ошибке</option>
+          </select>
+          <textarea name="message" rows="4" placeholder="Текст вашего отзыва или предложения..." required></textarea>
+          <div class="form-footer">
+            <button type="submit" id="feedbackSubmitBtn" class="btn-cyber-primary">
+              <span>✉ ОТПРАВИТЬ СООБЩЕНИЕ</span>
+            </button>
+            <span id="feedbackStatus" class="feedback-status"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="projectModal" class="modal-backdrop">
+    <div class="modal-window">
+      <button type="button" id="closeModalBtn" class="modal-close" title="Закрыть">✕</button>
+      <div class="modal-header">
+        <span id="modalCategory" class="card-badge">УТИЛИТА</span>
+        <h3 id="modalTitle">Название проекта</h3>
+        <span id="modalVersion" class="modal-version">v1.0 • ZIP</span>
+      </div>
+
+      <div id="modalPreviewBox" class="modal-preview"></div>
+      <p id="modalFullDesc" class="modal-desc"></p>
+      <div id="modalTags" class="card-tags"></div>
+
+      <div class="modal-footer">
+        <a id="modalDownloadLink" href="#" download class="btn-cyber-primary">
+          ⬇ СКАЧАТЬ ФАЙЛ С САЙТА
+        </a>
+        <span id="modalFileName" class="file-hint">downloads/file.zip</span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>NEXUS // LAB © 2026 — ЭКСПЕРИМЕНТЫ, КОД И ГРАФИКА</span>
+      <span>LOCAL STORAGE // DIRECT FILE SERVER</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
