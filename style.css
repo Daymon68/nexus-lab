@@ -1031,3 +1031,235 @@ body {
   font-size: 0.85em;
   filter: drop-shadow(0 0 8px rgba(0, 255, 136, 0.6));
 }
+
+/* === ФИКС ГИРЛЯНДЫ ДЛЯ СМАРТФОНОВ === */
+.header {
+  overflow: visible !important;
+}
+
+.cyber-garland {
+  bottom: 2px;
+  padding: 0 8px;
+}
+
+@media (max-width: 640px) {
+  .cyber-garland span {
+    width: 6px;
+    height: 10px;
+  }
+  .cyber-garland span:nth-child(n+11) {
+    display: none;
+  }
+}
+
+/* === ИСПРАВЛЕНИЕ ПРОПОРЦИЙ ТОЛЬКО ДЛЯ МОБИЛЬНОЙ ВЕРСИИ === */
+@media (max-width: 768px) {
+  html, body {
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  .container, main, header, section, footer {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+    box-sizing: border-box !important;
+  }
+
+  .header {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 14px 12px 18px !important;
+  }
+
+  .brand {
+    width: 100% !important;
+    justify-content: flex-start !important;
+  }
+
+  .brand-title {
+    font-size: 1.35rem !important;
+    white-space: nowrap !important;
+  }
+
+  .nav-actions {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .nav-actions .nav-btn {
+    width: 100% !important;
+    text-align: center !important;
+    padding: 8px 6px !important;
+    font-size: 0.72rem !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+
+  .hud-stage, .hud-body, .hud-info, .hud-visual, .feedback-section, .controls-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .hud-top-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 4px !important;
+    font-size: 0.68rem !important;
+  }
+
+  .hud-title {
+    font-size: 1.3rem !important;
+    word-break: break-word !important;
+  }
+
+  .hud-actions, .card-actions {
+    flex-direction: column !important;
+    width: 100% !important;
+  }
+
+  .hud-actions a, .hud-actions button, .card-actions a, .card-actions button {
+    width: 100% !important;
+    text-align: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+  }
+
+  .projects-grid {
+    grid-template-columns: 1fr !important;
+    width: 100% !important;
+  }
+}
+/* === АДАПТАЦИЯ ПОД УЗКИЕ ЭКРАНЫ ТЕЛЕФОНОВ (320px - 480px) === */
+@media (max-width: 480px) {
+  html {
+    font-size: 13px !important;
+  }
+
+  .container, main, header, section, footer,
+  .hud-stage, .hud-body, .hud-info, .hud-visual,
+  .controls-bar, .tabs-grid, .search-box,
+  .projects-grid, .project-card, .card-body,
+  .feedback-section, .feedback-body, .feedback-form {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .projects-grid, .tabs-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .tabs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .brand-title {
+    font-size: 1.15rem !important;
+  }
+
+  .brand-logo {
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  .hud-visual img, .card-cover img, svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .trust-banner, .hud-top-bar, .direct-mail-box a {
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+/* === АДАПТАЦИЯ ПОД УЗКИЕ ЭКРАНЫ ТЕЛЕФОНОВ (320px - 480px) === */
+@media (max-width: 480px) {
+  html {
+    font-size: 13px !important;
+  }
+
+  .container, main, header, section, footer,
+  .hud-stage, .hud-body, .hud-info, .hud-visual,
+  .controls-bar, .tabs-grid, .search-box,
+  .projects-grid, .project-card, .card-body,
+  .feedback-section, .feedback-body, .feedback-form {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .projects-grid, .tabs-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .tabs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .brand-title {
+    font-size: 1.15rem !important;
+  }
+
+  .brand-logo {
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  .hud-visual img, .card-cover img, svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .trust-banner, .hud-top-bar, .direct-mail-box a {
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+/* === ТОЧНЫЙ ФИКС ШАПКИ (.header-inner и .header-links) ДЛЯ ТЕЛЕФОНОВ === */
+@media (max-width: 768px) {
+  .header-inner {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    width: 100% !important;
+  }
+
+  .brand {
+    width: 100% !important;
+  }
+
+  .header-links {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .header-links .nav-btn {
+    width: 100% !important;
+    text-align: center !important;
+    padding: 9px 6px !important;
+    font-size: 11px !important;
+    box-sizing: border-box !important;
+  }
+}

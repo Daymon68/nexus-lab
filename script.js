@@ -19,19 +19,21 @@ const cyberArtworks = {
     '<text x="24" y="302" fill="#00f3ff" font-family="monospace" font-size="13" font-weight="bold">SYNTHWAVE_3D // INTERACTIVE HIGHWAY</text>',
     '</svg>'
   ].join(""),
-  vortexArt: [
+    vortexArt: [
     '<svg viewBox="0 0 600 320" xmlns="http://w3.org">',
     '<rect width="600" height="320" fill="#05070e"/>',
-    '<g fill="#00f3ff" opacity="0.85">',
-    '<circle cx="300" cy="160" r="3"/><circle cx="325" cy="145" r="2.5"/><circle cx="275" cy="175" r="2.5"/>',
-    '<circle cx="355" cy="165" r="3"/><circle cx="245" cy="155" r="3"/><circle cx="310" cy="115" r="2"/>',
-    '<circle cx="290" cy="205" r="2"/><circle cx="385" cy="130" r="2.5"/><circle cx="215" cy="190" r="2.5"/>',
+    '<g stroke="#00f3ff" stroke-width="1.4" stroke-opacity="0.55">',
+    '<line x1="150" y1="90" x2="270" y2="140"/><line x1="270" y1="140" x2="360" y2="85"/>',
+    '<line x1="270" y1="140" x2="330" y2="215"/><line x1="150" y1="90" x2="195" y2="205"/>',
+    '<line x1="195" y1="205" x2="330" y2="215"/><line x1="360" y1="85" x2="450" y2="160"/>',
+    '<line x1="330" y1="215" x2="450" y2="160"/><line x1="270" y1="140" x2="450" y2="160" stroke="#ff007f" stroke-opacity="0.8"/>',
     '</g>',
-    '<g stroke="#ff007f" stroke-opacity="0.45" fill="none">',
-    '<ellipse cx="300" cy="160" rx="140" ry="52" transform="rotate(-18 300 160)"/>',
-    '<ellipse cx="300" cy="160" rx="110" ry="40" transform="rotate(24 300 160)" stroke="#00f3ff"/>',
+    '<g>',
+    '<circle cx="150" cy="90" r="5" fill="#00f3ff"/><circle cx="270" cy="140" r="7" fill="#ff007f"/>',
+    '<circle cx="360" cy="85" r="5" fill="#a855f7"/><circle cx="195" cy="205" r="5" fill="#00f3ff"/>',
+    '<circle cx="330" cy="215" r="6" fill="#00f3ff"/><circle cx="450" cy="160" r="6" fill="#ff007f"/>',
     '</g>',
-    '<text x="24" y="302" fill="#ff77b7" font-family="monospace" font-size="13" font-weight="bold">GRAVITY_VORTEX // 1500 INTERACTIVE PARTICLES</text>',
+    '<text x="24" y="302" fill="#00f3ff" font-family="monospace" font-size="13" font-weight="bold">NEURAL_MATRIX // HOLOGRAM &amp; LINKS</text>',
     '</svg>'
   ].join(""),
   tarkovGameArt: [
@@ -218,15 +220,15 @@ const projects = [
   },
   {
     id: 7,
-    title: "GRAVITY // Particle Vortex",
+    title: "NEURAL MATRIX // Hologram",
     category: "media",
     categoryLabel: "МЕДИА / 3D",
-    version: "PHYSICS SIM • FULL HD",
+    version: "NEURAL ENGINE • FULL HD",
     fileName: "NEXUS_Particle_Art_1080p.png",
     filePath: "#vortex-sim",
-    shortDesc: "Интерактивный симулятор 1 500 неоновых частиц: магнитное поле, ударная волна при клике и сборка голограмм.",
-    fullDesc: "Физическая симуляция в реальном времени: водите мышкой или пальцем для создания гравитационной воронки, кликайте для взрыва ударной волны или собирайте частицы в неоновую голограмму NEXUS // LAB.",
-    tags: ["Particles", "Physics", "Interactive", "Cyberpunk"],
+    shortDesc: "Интерактивная неоновая нейросеть и голографическая матрица NEXUS // LAB в реальном времени.",
+    fullDesc: "Интерактивная нейронная сеть и голографическая матрица в реальном времени: водите пальцем или курсором, чтобы притягивать узлы и создавать лазерные связи (на ПК доступно переключение между голограммой NEXUS // LAB и нейросетью), а также сохраняйте кадр в Full HD 1920×1080.",
+    tags: ["Neural Net", "Hologram", "Interactive", "Cyberpunk"],
     artworkKey: "vortexArt",
     mediaType: "vortex",
     mediaUrl: ""
@@ -391,23 +393,21 @@ function openModal(project) {
     dlLink.removeAttribute("target");
     dlLink.textContent = "🎮 НОВЫЙ РЕЙД (ЗАНОВО)";
     dlLink.href = "javascript:void(0)"; dlLink.onclick = function (e) { e.preventDefault(); e.stopPropagation(); initTarkovMiniGame("tarkovGameContainer"); };
-  } else if (project.mediaType === "vortex") {
+    } else if (project.mediaType === "vortex") {
     previewBox.innerHTML =
       '<div onclick="event.stopPropagation()" style="display:flex;flex-direction:column;gap:10px;width:100%;">' +
         '<canvas id="vortexCanvas" style="touch-action:none;height:390px;width:100%;border-radius:4px;cursor:crosshair;"></canvas>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;padding:4px 0;">' +
-          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;" onclick="window.setVortexMode(\'attract\')">🧲 МАГНИТ</button>' +
-          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;border-color:#ff007f;color:#ff007f;" onclick="window.setVortexMode(\'repel\')">💥 ОТТАЛКИВАНИЕ</button>' +
-          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;border-color:#00ff88;color:#00ff88;" onclick="window.setVortexMode(\'text\')">✨ ГОЛОГРАММА NEXUS</button>' +
-          '<button type="button" class="btn-cyber-secondary" style="padding:6px 10px;font-size:11px;" onclick="window.blastVortex()">⚡ УДАРНАЯ ВОЛНА</button>' +
+        '<div id="vortexControlsBar" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;padding:4px 0;">' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:7px 14px;font-size:11px;border-color:#00ff88;color:#00ff88;" onclick="window.setVortexMode(\'hologram\')">✨ ГОЛОГРАММА NEXUS</button>' +
+          '<button type="button" class="btn-cyber-secondary" style="padding:7px 14px;font-size:11px;border-color:#00f3ff;color:#00f3ff;" onclick="window.setVortexMode(\'neural\')">🕸️ НЕЙРОСЕТЬ</button>' +
         '</div>' +
       '</div>';
     setTimeout(function () { initParticleVortex("vortexCanvas"); }, 40);
     dlLink.href = "#vortex-sim";
     dlLink.removeAttribute("target");
-    dlLink.textContent = "⬇ СКАЧАТЬ КАДР ЧАСТИЦ (FULL HD PNG)";
+    dlLink.textContent = "⬇ СКАЧАТЬ КАДР (FULL HD PNG)";
     dlLink.onclick = function (e) { e.preventDefault(); window.downloadVortexWallpaper(); };
-  } else if (project.mediaType === "3d") {
+    } else if (project.mediaType === "3d") {
     previewBox.innerHTML =
       '<div onclick="event.stopPropagation()" style="display:flex;flex-direction:column;gap:10px;width:100%;">' +
         '<canvas id="nexus3dCanvas" style="touch-action:none;height:390px;width:100%;border-radius:4px;"></canvas>' +
@@ -712,150 +712,8 @@ function initInteractive3D(canvasId) {
   loop();
 }
 
-function initParticleVortex(canvasId) {
-  const c = document.getElementById(canvasId);
-  if (!c) return;
-  const ctx = c.getContext("2d");
-  c.width = c.parentElement.clientWidth || 780;
-  c.height = 390;
 
-  let mode = "attract";
-  let pointer = { x: c.width / 2, y: c.height / 2, active: false };
-  const count = 1100;
-  const pts = [];
 
-  // Генерируем целевые точки для режима голограммы "NEXUS // LAB"
-  function getTextTargets() {
-    const tmp = document.createElement("canvas");
-    tmp.width = c.width; tmp.height = c.height;
-    const tctx = tmp.getContext("2d");
-    tctx.fillStyle = "#fff";
-    tctx.font = "bold " + Math.min(82, Math.floor(c.width / 8.5)) + "px monospace";
-    tctx.textAlign = "center";
-    tctx.textBaseline = "middle";
-    tctx.fillText("NEXUS // LAB", c.width / 2, c.height / 2);
-    const img = tctx.getImageData(0, 0, c.width, c.height).data;
-    const coords = [];
-    for (let y = 0; y < c.height; y += 5) {
-      for (let x = 0; x < c.width; x += 5) {
-        if (img[(y * c.width + x) * 4 + 3] > 128) coords.push({ x: x, y: y });
-      }
-    }
-    return coords;
-  }
-
-  let targets = getTextTargets();
-  for (let i = 0; i < count; i++) {
-    const tgt = targets.length > 0 ? targets[i % targets.length] : { x: Math.random() * c.width, y: Math.random() * c.height };
-    pts.push({
-      x: Math.random() * c.width,
-      y: Math.random() * c.height,
-      vx: (Math.random() - 0.5) * 3,
-      vy: (Math.random() - 0.5) * 3,
-      tx: tgt.x,
-      ty: tgt.y,
-      col: i % 3 === 0 ? "#ff007f" : (i % 3 === 1 ? "#00f3ff" : "#a855f7"),
-      sz: 1.4 + (i % 2)
-    });
-  }
-
-  window.setVortexMode = function (m) { mode = m; };
-  window.blastVortex = function () {
-    for (let i = 0; i < pts.length; i++) {
-      const dx = pts[i].x - c.width / 2;
-      const dy = pts[i].y - c.height / 2;
-      const dist = Math.hypot(dx, dy) || 1;
-      pts[i].vx += (dx / dist) * (12 + Math.random() * 10);
-      pts[i].vy += (dy / dist) * (12 + Math.random() * 10);
-    }
-  };
-
-  c.addEventListener("click", function (e) {
-    e.preventDefault(); e.stopPropagation();
-    const r = c.getBoundingClientRect();
-    const cx = e.clientX - r.left, cy = e.clientY - r.top;
-    for (let i = 0; i < pts.length; i++) {
-      const dx = pts[i].x - cx, dy = pts[i].y - cy;
-      const d = Math.hypot(dx, dy) || 1;
-      if (d < 220) {
-        pts[i].vx += (dx / d) * 14;
-        pts[i].vy += (dy / d) * 14;
-      }
-    }
-  });
-
-  c.addEventListener("pointermove", function (e) {
-    const r = c.getBoundingClientRect();
-    pointer.x = e.clientX - r.left;
-    pointer.y = e.clientY - r.top;
-    pointer.active = true;
-  });
-  c.addEventListener("pointerleave", function () { pointer.active = false; });
-
-  window.downloadVortexWallpaper = function () {
-    const w = document.createElement("canvas");
-    w.width = 1920; w.height = 1080;
-    const wg = w.getContext("2d");
-    wg.fillStyle = "#05070e"; wg.fillRect(0, 0, 1920, 1080);
-    const sx = 1920 / c.width, sy = 1080 / c.height;
-    for (let i = 0; i < pts.length; i++) {
-      wg.fillStyle = pts[i].col;
-      wg.fillRect(pts[i].x * sx, pts[i].y * sy, 3.2, 3.2);
-    }
-    wg.fillStyle = "#ffffff"; wg.font = "bold 42px monospace";
-    wg.fillText("NEXUS // LAB — PARTICLE VORTEX", 70, 1010);
-    const a = document.createElement("a");
-    a.download = "NEXUS_Particle_Art_1080p.png";
-    a.href = w.toDataURL("image/png");
-    a.click();
-  };
-
-  function animateVortex() {
-    if (!document.getElementById(canvasId)) return;
-    ctx.fillStyle = "rgba(5, 7, 14, 0.24)";
-    ctx.fillRect(0, 0, c.width, c.height);
-
-    const cx = pointer.active ? pointer.x : c.width / 2;
-    const cy = pointer.active ? pointer.y : c.height / 2;
-
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      if (mode === "text") {
-        p.vx += (p.tx - p.x) * 0.045;
-        p.vy += (p.ty - p.y) * 0.045;
-        if (pointer.active) {
-          const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
-          if (d < 75) { p.vx += (dx / d) * 2.5; p.vy += (dy / d) * 2.5; }
-        }
-        p.vx *= 0.84; p.vy *= 0.84;
-      } else {
-        const dx = cx - p.x, dy = cy - p.y;
-        const dist = Math.hypot(dx, dy) || 1;
-        if (mode === "repel" && dist < 240) {
-          p.vx -= (dx / dist) * 0.65;
-          p.vy -= (dy / dist) * 0.65;
-        } else {
-          // Орбитальное закручивание + притяжение
-          p.vx += (dx / dist) * 0.22 - (dy / dist) * 0.14;
-          p.vy += (dy / dist) * 0.22 + (dx / dist) * 0.14;
-        }
-        p.vx *= 0.96; p.vy *= 0.96;
-      }
-
-      p.x += p.vx; p.y += p.vy;
-      if (p.x < 0) p.x = c.width; if (p.x > c.width) p.x = 0;
-      if (p.y < 0) p.y = c.height; if (p.y > c.height) p.y = 0;
-
-      ctx.fillStyle = p.col;
-      ctx.fillRect(p.x, p.y, p.sz, p.sz);
-    }
-
-    ctx.fillStyle = "#00f3ff"; ctx.font = "12px monospace";
-    ctx.fillText("PARTICLES: " + count + " | MODE: " + mode.toUpperCase() + " | CLICK TO BLAST WAVE", 14, c.height - 14);
-    requestAnimationFrame(animateVortex);
-  }
-  animateVortex();
-}
 
 
 function initTarkovMiniGame(containerId) {
@@ -878,7 +736,7 @@ function initTarkovMiniGame(containerId) {
 
   const maps = {
     factory: { name: "🏭 ЗАВОД", time: 20.0, mult: 1.15, trapChance: 0.14, scavChance: 0.22, boss: "ТАГИЛЛА" },
-    customs: { name: "🌲 ТАМОЖНЯ", time: 30.0, mult: 1.0,  trapChance: 0.11, scavChance: 0.16, boss: "РЕШАЛА" },
+    customs: { name: "🌲 ТАМОЖНЯ", time: 30.0, mult: 1.0, trapChance: 0.11, scavChance: 0.16, boss: "РЕШАЛА" },
     lab:     { name: "🔬 ЛАБОРАТОРИЯ", time: 35.0, mult: 1.6, trapChance: 0.18, scavChance: 0.24, boss: "РЕЙДЕР" }
   };
 
@@ -958,9 +816,7 @@ function initTarkovMiniGame(containerId) {
           hasArmor = false; armorEl.textContent = "🦺 БРОНЯ: ПРОБИТА"; armorEl.style.color = "#ef4444";
           logEl.style.color = "#fb923c"; logEl.textContent = "🛡️ Бронеплита приняла попадание " + curMap.boss + " и спасла вам жизнь!";
           playTone(140, "square", 0.2);
-        } else {
-          finishRaid(false, "💀 " + curMap.boss + " ПЕРЕХВАТИЛ ВАС В ПЕРЕСТРЕЛКЕ!");
-        }
+        } else { finishRaid(false, "💀 " + curMap.boss + " ПЕРЕХВАТИЛ ВАС В ПЕРЕСТРЕЛКЕ!"); }
       }, 1750);
     }
 
@@ -972,7 +828,6 @@ function initTarkovMiniGame(containerId) {
       logEl.style.color = "#00ff88"; logEl.textContent = "🎯 " + curMap.boss + " ЛИКВИДИРОВАН! Трофейный жетон (+" + bounty.toLocaleString("ru-RU") + " ₽)";
       playTone(620, "triangle", 0.15);
     });
-
     function spawnContainers() {
       gridEl.innerHTML = "";
       for (let i = 0; i < 12; i++) {
@@ -994,9 +849,7 @@ function initTarkovMiniGame(containerId) {
             if (hasArmor) {
               hasArmor = false; armorEl.textContent = "🦺 БРОНЯ: ПРОБИТА"; armorEl.style.color = "#ef4444";
               logEl.style.color = "#fb923c"; logEl.textContent = "💥 РАСТЯЖКА! Бронеплита 6 класса спасла вас!"; playTone(130, "sawtooth", 0.25);
-            } else {
-              playTone(90, "sawtooth", 0.35); finishRaid(false, "💥 ВЫ ПОДОРВАЛИСЬ НА РАСТЯЖКЕ!");
-            }
+            } else { playTone(90, "sawtooth", 0.35); finishRaid(false, "💥 ВЫ ПОДОРВАЛИСЬ НА РАСТЯЖКЕ!"); }
             return;
           }
           if (roll > 0.86) {
@@ -1060,39 +913,28 @@ function initTarkovMiniGame(containerId) {
       }
     }, 100);
   }
-
   startRaid(maps.customs, "customs");
 }
 
-// Новогодний кибер-снег (не блокирует клики, отключается кнопкой в шапке)
 (function initCyberSnow() {
   const canvas = document.getElementById("cyberSnowCanvas");
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   let active = true;
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  resize(); window.addEventListener("resize", resize);
 
-  function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-  resize();
-  window.addEventListener("resize", resize);
-
-  const count = window.innerWidth < 640 ? 35 : 70;
+  const count = window.innerWidth < 640 ? 55 : 85;
   const flakes = Array.from({ length: count }, () => ({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: 1.2 + Math.random() * 2.6,
-    vy: 0.6 + Math.random() * 1.4,
-    vx: (Math.random() - 0.5) * 0.6,
-    col: Math.random() < 0.75 ? "rgba(224, 247, 255, 0.75)" : (Math.random() < 0.5 ? "rgba(0, 243, 255, 0.8)" : "rgba(255, 0, 127, 0.75)")
+    x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+    r: 2.2 + Math.random() * 3.2, vy: 0.6 + Math.random() * 1.4, vx: (Math.random() - 0.5) * 0.6,
+    col: Math.random() < 0.75 ? "rgba(224, 247, 255, 0.8)" : (Math.random() < 0.5 ? "rgba(0, 243, 255, 0.85)" : "rgba(255, 0, 127, 0.8)")
   }));
 
   const btn = document.getElementById("toggleSnowBtn");
   if (btn) {
     btn.addEventListener("click", function () {
-      active = !active;
-      btn.textContent = active ? "❄️ СНЕГ: ВКЛ" : "❄️ СНЕГ: ВЫКЛ";
+      active = !active; btn.textContent = active ? "❄️ СНЕГ: ВКЛ" : "❄️ СНЕГ: ВЫКЛ";
       if (!active) ctx.clearRect(0, 0, canvas.width, canvas.height);
     });
   }
@@ -1101,20 +943,159 @@ function initTarkovMiniGame(containerId) {
     if (active) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (let i = 0; i < flakes.length; i++) {
-        const f = flakes[i];
-        f.y += f.vy;
-        f.x += f.vx + Math.sin(f.y * 0.015) * 0.3;
+        const f = flakes[i]; f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.015) * 0.3;
         if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
-        if (f.x > canvas.width) f.x = 0;
-        if (f.x < 0) f.x = canvas.width;
-
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = f.col;
-        ctx.fill();
+        if (f.x > canvas.width) f.x = 0; if (f.x < 0) f.x = canvas.width;
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.shadowBlur = 8; ctx.shadowColor = f.col; ctx.fillStyle = f.col; ctx.fill();
       }
     }
     requestAnimationFrame(step);
   }
   step();
 })();
+function initParticleVortex(canvasId) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx = c.getContext("2d");
+  c.width = c.parentElement.clientWidth || 760;
+  c.height = 390;
+
+  const isMobile = c.width < 520;
+  const bar = document.getElementById("vortexControlsBar");
+  if (bar && isMobile) bar.style.display = "none";
+
+  let mode = isMobile ? "neural" : "hologram";
+  let pointer = { x: c.width / 2, y: c.height / 2, active: false };
+  const count = isMobile ? 65 : 1400;
+  const pts = [];
+
+  function getTextTargets() {
+    if (isMobile) return [];
+    const tmp = document.createElement("canvas");
+    tmp.width = c.width; tmp.height = c.height;
+    const tctx = tmp.getContext("2d");
+    tctx.fillStyle = "#fff";
+    tctx.font = "bold " + Math.min(82, Math.floor(c.width / 8.5)) + "px monospace";
+    tctx.textAlign = "center"; tctx.textBaseline = "middle";
+    tctx.fillText("NEXUS // LAB", c.width / 2, c.height / 2);
+    const img = tctx.getImageData(0, 0, c.width, c.height).data;
+    const coords = [];
+    for (let y = 0; y < c.height; y += 4) {
+      for (let x = 0; x < c.width; x += 4) {
+        if (img[(y * c.width + x) * 4 + 3] > 128) coords.push({ x: x, y: y });
+      }
+    }
+    return coords;
+  }
+
+  const targets = getTextTargets();
+  for (let i = 0; i < count; i++) {
+    const tgt = targets.length > 0 ? targets[i % targets.length] : { x: c.width / 2, y: c.height / 2 };
+    pts.push({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2,
+      nvx: (Math.random() - 0.5) * 1.5, nvy: (Math.random() - 0.5) * 1.5,
+      tx: tgt.x, ty: tgt.y,
+      col: i % 3 === 0 ? "#ff007f" : (i % 3 === 1 ? "#00f3ff" : "#a855f7"),
+      sz: isMobile ? 2.8 : (1.5 + (i % 2))
+    });
+  }
+
+  window.setVortexMode = function (m) {
+    if (isMobile) return;
+    mode = m;
+  };
+
+  c.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); });
+  c.addEventListener("pointermove", function (e) {
+    const r = c.getBoundingClientRect();
+    pointer.x = e.clientX - r.left; pointer.y = e.clientY - r.top; pointer.active = true;
+  });
+  c.addEventListener("pointerleave", function () { pointer.active = false; });
+  c.addEventListener("pointerup", function () { if (isMobile) pointer.active = false; });
+
+  window.downloadVortexWallpaper = function () {
+    const w = document.createElement("canvas"); w.width = 1920; w.height = 1080;
+    const wg = w.getContext("2d"); wg.fillStyle = "#05070e"; wg.fillRect(0, 0, 1920, 1080);
+    const sx = 1920 / c.width, sy = 1080 / c.height;
+    if (mode === "neural") {
+      const nLim = Math.min(90, pts.length);
+      for (let a = 0; a < nLim; a++) {
+        for (let b = a + 1; b < nLim; b++) {
+          const d = Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y);
+          if (d < 110) {
+            wg.beginPath(); wg.moveTo(pts[a].x * sx, pts[a].y * sy); wg.lineTo(pts[b].x * sx, pts[b].y * sy);
+            wg.strokeStyle = "rgba(0, 243, 255, " + (1 - d / 110) * 0.7 + ")"; wg.lineWidth = 2; wg.stroke();
+          }
+        }
+        wg.beginPath(); wg.arc(pts[a].x * sx, pts[a].y * sy, 5, 0, Math.PI * 2); wg.fillStyle = pts[a].col; wg.fill();
+      }
+    } else {
+      for (let i = 0; i < pts.length; i++) { wg.fillStyle = pts[i].col; wg.fillRect(pts[i].x * sx, pts[i].y * sy, 3.2, 3.2); }
+    }
+    wg.fillStyle = "#ffffff"; wg.font = "bold 42px monospace";
+    wg.fillText("NEXUS // LAB — " + (mode === "neural" ? "NEURAL MATRIX" : "HOLOGRAM CORE"), 70, 1010);
+    const a = document.createElement("a"); a.download = "NEXUS_" + mode.toUpperCase() + "_1080p.png"; a.href = w.toDataURL("image/png"); a.click();
+  };
+
+  function animateVortex() {
+    if (!document.getElementById(canvasId)) return;
+    ctx.fillStyle = mode === "neural" ? "#05070e" : "rgba(5, 7, 14, 0.24)";
+    ctx.fillRect(0, 0, c.width, c.height);
+
+    const cx = pointer.x, cy = pointer.y;
+
+    if (mode === "neural") {
+      const nCount = Math.min(90, pts.length);
+      const maxDist = isMobile ? 90 : 120;
+      for (let i = 0; i < nCount; i++) {
+        const p = pts[i];
+        p.x += p.nvx; p.y += p.nvy;
+        if (p.x < 10 || p.x > c.width - 10) p.nvx *= -1;
+        if (p.y < 10 || p.y > c.height - 10) p.nvy *= -1;
+        if (pointer.active) {
+          const dx = cx - p.x, dy = cy - p.y, d = Math.hypot(dx, dy) || 1;
+          if (d < 140) { p.x += (dx / d) * 1.1; p.y += (dy / d) * 1.1; }
+        }
+      }
+      for (let a = 0; a < nCount; a++) {
+        for (let b = a + 1; b < nCount; b++) {
+          const dist = Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y);
+          if (dist < maxDist) {
+            ctx.beginPath(); ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y);
+            ctx.strokeStyle = "rgba(0, 243, 255, " + (1 - dist / maxDist) * 0.65 + ")";
+            ctx.lineWidth = 1.2; ctx.stroke();
+          }
+        }
+        if (pointer.active) {
+          const pDist = Math.hypot(pts[a].x - cx, pts[a].y - cy);
+          if (pDist < 135) {
+            ctx.beginPath(); ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(cx, cy);
+            ctx.strokeStyle = "rgba(255, 0, 127, " + (1 - pDist / 135) * 0.9 + ")";
+            ctx.lineWidth = 1.6; ctx.stroke();
+          }
+        }
+        ctx.beginPath(); ctx.arc(pts[a].x, pts[a].y, 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = pts[a].col; ctx.fill();
+      }
+    } else {
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        p.vx += (p.tx - p.x) * 0.055; p.vy += (p.ty - p.y) * 0.055;
+        if (pointer.active) {
+          const dx = p.x - cx, dy = p.y - cy, d = Math.hypot(dx, dy) || 1;
+          if (d < 75) { p.vx += (dx / d) * 2.5; p.vy += (dy / d) * 2.5; }
+        }
+        p.vx *= 0.84; p.vy *= 0.84;
+        p.x += p.vx; p.y += p.vy;
+        ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, p.sz, p.sz);
+      }
+    }
+
+    ctx.fillStyle = "#00f3ff"; ctx.font = "12px monospace";
+    ctx.fillText(mode === "neural" ? "NEURAL MATRIX // TOUCH TO LINK" : "HOLOGRAM // NEXUS LAB", 12, c.height - 14);
+    requestAnimationFrame(animateVortex);
+  }
+  animateVortex();
+}
