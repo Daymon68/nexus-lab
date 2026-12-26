@@ -1143,3 +1143,47 @@ window.addEventListener("load", function () {
   });
   setTimeout(function () { if (document.getElementById("nutClose")) hideToast(); }, 12000);
 });
+// === ПОДСКАЗКА К КНОПКЕ TELEGRAM, ЕСЛИ ССЫЛКА t.me НЕ ОТКРЫВАЕТСЯ ===
+(function () {
+  var tgBtn = document.getElementById("telegramNavBtn");
+  if (!tgBtn) return;
+  var lastShown = 0;
+  tgBtn.addEventListener("click", function () {
+    var now = Date.now();
+    if (now - lastShown < 15000) return;
+    lastShown = now;
+    setTimeout(function () { showTgHint(tgBtn.href); }, 2000);
+  });
+  function showTgHint(link) {
+    var old = document.getElementById("tgHintToast");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var toast = document.createElement("div");
+    toast.id = "tgHintToast";
+    var shortLink = link.replace(/^https?:\/\//, "");
+    toast.innerHTML =
+      '<div class="tgh-head"><span class="tgh-dot"></span> TELEGRAM // ЕСЛИ ССЫЛКА НЕ ОТКРЫЛАСЬ' +
+      '<button type="button" id="tghClose" aria-label="Закрыть подсказку">✕</button></div>' +
+      '<p class="tgh-text">Домен <b>t.me</b> может быть заблокирован вашим провайдером. Адрес канала: <b class="tgh-link">' + shortLink + '</b></p>' +
+      '<div class="tgh-actions">' +
+      '<button type="button" id="tghCopy" class="tgh-btn">📋 СКОПИРОВАТЬ ССЫЛКУ</button>' +
+      '</div>' +
+      '<p class="tgh-foot">💡 Совет: запустите обход блокировок (ZapretLauncher), VPN или откройте канал из приложения Telegram.</p>';
+    document.body.appendChild(toast);
+    document.getElementById("tghClose").addEventListener("click", function () { if (toast.parentNode) toast.parentNode.removeChild(toast); });
+    document.getElementById("tghCopy").addEventListener("click", function () {
+      var btn = this;
+      var markCopied = function () { btn.textContent = "✅ ССЫЛКА СКОПИРОВАНА!"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(markCopied, function () { fallbackCopy(link); markCopied(); });
+      } else { fallbackCopy(link); markCopied(); }
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+    });
+    setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 15000);
+  }
+})();
