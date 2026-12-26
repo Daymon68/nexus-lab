@@ -1220,7 +1220,11 @@ grid.addEventListener("mousemove", function (e) {
     var d = Math.floor(s / 86400); s -= d * 86400;
     var h = Math.floor(s / 3600); s -= h * 3600;
     var m = Math.floor(s / 60); s -= m * 60;
-    el.textContent = "🎄 До Нового года осталось: " + d + " " + plural(d, "день", "дня", "дней") + " " + h + " " + plural(h, "час", "часа", "часов") + " " + m + " " + plural(m, "минута", "минуты", "минут") + " " + s + " " + plural(s, "секунда", "секунды", "секунд");
+    if (window.innerWidth <= 640) {
+      el.textContent = "🎄 До 2027: " + d + "д " + h + "ч " + m + "м " + s + "с";
+    } else {
+      el.textContent = "🎄 До Нового года осталось: " + d + " " + plural(d, "день", "дня", "дней") + " " + h + " " + plural(h, "час", "часа", "часов") + " " + m + " " + plural(m, "минута", "минуты", "минут") + " " + s + " " + plural(s, "секунда", "секунды", "секунд");
+    }
   }
   tick();
   setInterval(tick, 1000);
