@@ -129,6 +129,22 @@ const cyberArtworks = {
 };
 const projects = [
   {
+    id: 9,
+    title: "ZapretLauncher",
+    category: "utility",
+    categoryLabel: "УТИЛИТА",
+    isNew: true,
+    version: "v2.0.0 • WinDivert",
+    fileName: "ZapretLauncher.zip",
+    filePath: "https://disk.yandex.ru/d/IKSGxf0FJUC0gg",
+    shortDesc: "Лаунчер Zapret для обхода блокировок YouTube, Discord и Telegram: автоподбор прокси, профили обхода и MTProto для TG.",
+    fullDesc: "Графический лаунчер на базе Zapret (winws2 / WinDivert): переключатели сервисов YouTube, Discord и Telegram, подбор лучшего профиля обхода из 24+ (например, ALT 5), автоматический запуск MTProto-прокси для Telegram в один клик и живой журнал запуска с пингом. Распакуй архив и запускай от имени администратора.",
+    tags: ["Zapret", "DPI Bypass", "YouTube / Discord / TG", "Windows"],
+    artworkKey: "terminal",
+    mediaType: "image",
+    mediaUrl: "img/zapretlauncher.png", screenshots: ["img/zapretlauncher.png"]
+  },
+  {
     id: 1,
     title: "DnsSiteChecker",
     category: "utility",
@@ -248,21 +264,6 @@ const projects = [
     mediaType: "tarkovgame",
     mediaUrl: ""
   },
-  {
-    id: 9,
-    title: "ZapretLauncher",
-    category: "utility",
-    categoryLabel: "УТИЛИТА",
-    version: "v2.0.0 • WinDivert",
-    fileName: "ZapretLauncher.zip",
-    filePath: "https://disk.yandex.ru/d/IKSGxf0FJUC0gg",
-    shortDesc: "Лаунчер Zapret для обхода блокировок YouTube, Discord и Telegram: автоподбор прокси, профили обхода и MTProto для TG.",
-    fullDesc: "Графический лаунчер на базе Zapret (winws2 / WinDivert): переключатели сервисов YouTube, Discord и Telegram, подбор лучшего профиля обхода из 24+ (например, ALT 5), автоматический запуск MTProto-прокси для Telegram в один клик и живой журнал запуска с пингом. Распакуй архив и запускай от имени администратора.",
-    tags: ["Zapret", "DPI Bypass", "YouTube / Discord / TG", "Windows"],
-    artworkKey: "terminal",
-    mediaType: "image",
-    mediaUrl: "img/zapretlauncher.png", screenshots: ["img/zapretlauncher.png"]
-  }
 ];
 const grid = document.getElementById("projectsGrid");
 const tabBtns = document.querySelectorAll(".tab-card");
@@ -298,7 +299,7 @@ function updateCategoryCounts() {
 function updateHudStage(project, index) {
   if (!project) return;
   currentFeatured = project;
-  hudTag.textContent = "ACTIVE MODULE // 0" + (index + 1) + " • " + project.categoryLabel;
+  hudTag.textContent = "ACTIVE MODULE // 0" + (index + 1) + " • " + project.categoryLabel + (project.isNew ? " • 🆕 NEW" : "");
   hudTitle.textContent = project.title;
   hudDesc.textContent = project.shortDesc;
   hudDownloadBtn.href = project.filePath; if (project.mediaType === "3d") { hudDownloadBtn.removeAttribute("target"); hudDownloadBtn.onclick = function(e){ e.preventDefault(); window.downloadNexusWallpaper(); }; } else { hudDownloadBtn.onclick = null; }
@@ -326,11 +327,11 @@ function renderProjects(filter = "all", query = "") {
 
   filtered.forEach((project, idx) => {
     const card = document.createElement("article");
-    card.className = "project-card";
+    card.className = "project-card" + (project.isNew ? " card-new" : "");
     const tagsHtml = project.tags.map(t => '<span class="tag">#' + t + '</span>').join("");
     card.innerHTML =
       '<div class="card-cover">' + getProjectVisualHtml(project) +
-      '<div class="card-cover-badges"><span class="card-badge">' + project.categoryLabel + '</span><span class="card-format">.ZIP</span></div></div>' +
+      '<div class="card-cover-badges">' + (project.isNew ? '<span class="card-badge card-badge-new">🆕 NEW</span>' : '') + '<span class="card-badge">' + project.categoryLabel + '</span><span class="card-format">.ZIP</span></div></div>' +
       '<div class="card-body"><h3 class="card-title">' + project.title + '</h3>' +
       '<p class="card-desc">' + project.shortDesc + '</p>' +
       '<div class="card-tags">' + tagsHtml + '</div>' +
@@ -1114,3 +1115,31 @@ function initParticleVortex(canvasId) {
   }
   animateVortex();
 }
+// === УВЕДОМЛЕНИЕ О НОВОЙ УТИЛИТЕ (ТОСТ ДЛЯ ПОСЕТИТЕЛЕЙ) ===
+window.addEventListener("load", function () {
+  var newest = null;
+  for (var i = 0; i < projects.length; i++) { if (projects[i].isNew) { newest = projects[i]; break; } }
+  if (!newest) return;
+  var storeKey = "nexus_new_utility_" + newest.id;
+  try { if (sessionStorage.getItem(storeKey)) return; } catch (e) {}
+  var toast = document.createElement("div");
+  toast.id = "newUtilToast";
+  toast.innerHTML =
+    '<div class="nut-head"><span class="nut-dot"></span> SYSTEM ALERT // ОБНОВЛЕНИЕ ВИТРИНЫ' +
+    '<button type="button" id="nutClose" aria-label="Закрыть уведомление">✕</button></div>' +
+    '<p class="nut-text">🆕 Появилась новая утилита — <b>' + newest.title + '</b>. ' + newest.shortDesc + '</p>' +
+    '<div class="nut-actions"><button type="button" id="nutOpen" class="nut-btn-primary">СМОТРЕТЬ КАРТОЧКУ ➜</button></div>';
+  document.body.appendChild(toast);
+  function hideToast() {
+    toast.classList.add("nut-hide");
+    try { sessionStorage.setItem(storeKey, "1"); } catch (e) {}
+    setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 400);
+  }
+  document.getElementById("nutClose").addEventListener("click", hideToast);
+  document.getElementById("nutOpen").addEventListener("click", function () {
+    try { sessionStorage.setItem(storeKey, "1"); } catch (e) {}
+    toast.classList.add("nut-hide");
+    openModal(newest);
+  });
+  setTimeout(function () { if (document.getElementById("nutClose")) hideToast(); }, 12000);
+});

@@ -1263,3 +1263,99 @@ body {
     box-sizing: border-box !important;
   }
 }
+/* === БЕЙДЖ NEW, ПОДСВЕТКА КАРТОЧКИ И ТОСТ НОВОЙ УТИЛИТЫ === */
+.card-badge-new {
+  background: #ff007f !important;
+  color: #fff !important;
+  border-color: #ff007f !important;
+  box-shadow: 0 0 10px rgba(255, 0, 127, 0.6);
+  animation: nutPulse 1.4s ease-in-out infinite;
+}
+@keyframes nutPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.85; }
+}
+.project-card.card-new {
+  border-color: rgba(255, 0, 127, 0.55) !important;
+  box-shadow: 0 0 18px rgba(255, 0, 127, 0.22), inset 0 0 12px rgba(255, 0, 127, 0.06);
+}
+#newUtilToast {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 1300;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  background: rgba(7, 8, 13, 0.96);
+  border: 1px solid #ff007f;
+  box-shadow: 0 0 22px rgba(255, 0, 127, 0.35);
+  border-radius: 8px;
+  padding: 14px 16px;
+  color: #e6f1ff;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+#newUtilToast.nut-hide {
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+}
+#newUtilToast .nut-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #ff007f;
+  border-bottom: 1px solid rgba(255, 0, 127, 0.25);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+#newUtilToast .nut-head button {
+  margin-left: auto;
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e6f1ff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 2px 7px;
+}
+#newUtilToast .nut-head button:hover { border-color: #ff007f; color: #ff007f; }
+#newUtilToast .nut-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff007f;
+  box-shadow: 0 0 8px #ff007f;
+  animation: nutPulse 1.2s infinite;
+  flex-shrink: 0;
+}
+#newUtilToast .nut-text {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 10px;
+}
+#newUtilToast .nut-text b { color: #00f3ff; }
+#newUtilToast .nut-actions { text-align: right; }
+#newUtilToast .nut-btn-primary {
+  background: #ff007f;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: 0.05em;
+  box-shadow: 0 0 12px rgba(255, 0, 127, 0.45);
+}
+#newUtilToast .nut-btn-primary:hover { filter: brightness(1.15); }
+@media (max-width: 480px) {
+  #newUtilToast {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+}
