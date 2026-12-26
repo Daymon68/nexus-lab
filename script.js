@@ -486,7 +486,7 @@ function openModal(project) {
 }
 
 closeModalBtn.addEventListener("click", () => modal.classList.remove("open"));
-modal.addEventListener("click", e => { if (e.target === modal) if (document.activeElement) document.activeElement.blur(); modal.classList.remove("open"); });
+modal.addEventListener("click", e => { if (e.target === modal) { if (document.activeElement) document.activeElement.blur(); modal.classList.remove("open"); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("open")) if (document.activeElement) document.activeElement.blur(); modal.classList.remove("open"); });
 
 let activeFilter = "all";
@@ -1355,7 +1355,9 @@ function nexusCoreSpeak(text) {
   if (!queue.length) return;
   var whisper = nexusCoreWhisperActive();
   nexusCoreSetStatus("speaking");
-  queue.forEach(function (sent, i) {
+  var startQueue = function () {
+    if (window.speechSynthesis.resume) { try { window.speechSynthesis.resume(); } catch (err) {} }
+    queue.forEach(function (sent, i) {
     var u = new SpeechSynthesisUtterance(sent);
     u.lang = "ru-RU";
     if (nexusCore.voice) u.voice = nexusCore.voice;
@@ -1367,6 +1369,8 @@ function nexusCoreSpeak(text) {
     }
     window.speechSynthesis.speak(u);
   });
+  };
+  setTimeout(startQueue, 70);
 }
 
 function nexusCoreAddMsg(text, who) {
@@ -1690,3 +1694,5 @@ function initNexusCore(containerId) {
   });
   nexusCoreSetStatus("idle");
 }
+// Страховка: клики внутри окна обзора никогда не закрывают модалку
+document.getElementById("modalPreviewBox").addEventListener("click", function (e) { e.stopPropagation(); });
