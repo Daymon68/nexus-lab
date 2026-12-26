@@ -1360,6 +1360,7 @@ function nexusCoreSpeak(text) {
     queue.forEach(function (sent, i) {
     var u = new SpeechSynthesisUtterance(sent);
     u.lang = "ru-RU";
+    u.onerror = function (err) { nexusCoreAddMsg("[!] Ошибка речевого модуля: " + (err && err.error ? err.error : "unknown"), "sys"); };
     if (nexusCore.voice) u.voice = nexusCore.voice;
     u.volume = whisper ? 0.25 : 1;
     u.rate = whisper ? 0.88 : 1;
@@ -1692,7 +1693,13 @@ function initNexusCore(containerId) {
   document.querySelectorAll(".nc-chip").forEach(function (chip) {
     chip.addEventListener("click", function () { nexusCoreHandleQuestion(chip.dataset.q, false); });
   });
-  nexusCoreSetStatus("idle");
+  setTimeout(function () {
+    nexusCorePickVoice();
+    var synthOk = !!window.speechSynthesis;
+    var ruCount = 0;
+    if (synthOk) { ruCount = window.speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") === 0; }).length; }
+    nexusCoreAddMsg("⚙️ Сборка колонки v2.1 // TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", русских голосов: " + ruCount + (nexusCore.voice ? ", выбран: " + nexusCore.voice.name : "") + ".", "sys");
+  }, 300);
 }
 // Страховка: клики внутри окна обзора никогда не закрывают модалку
 document.getElementById("modalPreviewBox").addEventListener("click", function (e) { e.stopPropagation(); });
