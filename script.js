@@ -1152,7 +1152,7 @@ window.addEventListener("load", function () {
     var now = Date.now();
     if (now - lastShown < 15000) return;
     lastShown = now;
-    setTimeout(function () { showTgHint(tgBtn.href); }, 2000);
+    setTimeout(function () { showTgHint("https://t.me/nexus_lab_official"); }, 2000);
   });
   function showTgHint(link) {
     var old = document.getElementById("tgHintToast");
