@@ -1187,3 +1187,53 @@ window.addEventListener("load", function () {
     setTimeout(function () { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 15000);
   }
 })();
+// === NY 2027 // ВИЗУАЛЬНЫЙ АПГРЕЙД: SPOTLIGHT, ТАЙЕР, СНЕГОВИК ===
+// Spotlight-блик за курсором на карточках проектов (делегирование на сетку)
+grid.addEventListener("mousemove", function (e) {
+  var card = e.target.closest ? e.target.closest(".project-card") : null;
+  if (!card) return;
+  var rect = card.getBoundingClientRect();
+  card.style.setProperty("--spot-x", (e.clientX - rect.left) + "px");
+  card.style.setProperty("--spot-y", (e.clientY - rect.top) + "px");
+});
+
+// Живой таймер обратного отсчёта до Нового 2027 года
+(function () {
+  var el = document.getElementById("nyCountdown");
+  if (!el) return;
+  var target = new Date(2027, 0, 1, 0, 0, 0);
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function tick() {
+    var diff = target.getTime() - Date.now();
+    if (diff <= 0) {
+      el.textContent = "HAPPY NEW YEAR 2027 // ONLINE";
+      el.classList.add("ny-online");
+      return;
+    }
+    var s = Math.floor(diff / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    el.textContent = "NY 2027: " + pad(d) + "d " + pad(h) + "h " + pad(m) + "m " + pad(s) + "s";
+  }
+  tick();
+  setInterval(tick, 1000);
+})();
+
+// Киберпанк-снеговик: подпрыг и облачко по клику
+(function () {
+  var sm = document.getElementById("cyberSnowman");
+  if (!sm) return;
+  var bubble = document.getElementById("snowmanBubble");
+  var timer = null;
+  sm.addEventListener("click", function () {
+    sm.classList.remove("nut-bounce");
+    void sm.offsetWidth;
+    sm.classList.add("nut-bounce");
+    if (bubble) {
+      bubble.classList.add("show");
+      clearTimeout(timer);
+      timer = setTimeout(function () { bubble.classList.remove("show"); }, 2500);
+    }
+  });
+})();
