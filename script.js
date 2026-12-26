@@ -127,6 +127,21 @@ const cyberArtworks = {
     '</svg>'
   ].join("")
 };
+cyberArtworks.nexusCoreArt = [
+  '<svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg">',
+  '<rect width="600" height="320" fill="#05070e"/>',
+  '<defs><linearGradient id="ncArtBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16213a"/><stop offset="100%" stop-color="#0b1220"/></linearGradient><pattern id="ncArtPerf" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#05070e"/></pattern></defs>',
+  '<path d="M240 70 L240 250 A60 14 0 0 0 360 250 L360 70" fill="url(#ncArtBody)" stroke="#1e293b" stroke-width="2"/>',
+  '<path d="M240 70 L240 250 A60 14 0 0 0 360 250 L360 70" fill="url(#ncArtPerf)" opacity="0.85"/>',
+  '<ellipse cx="300" cy="70" rx="60" ry="13" fill="#0d1322" stroke="#1e293b" stroke-width="2"/>',
+  '<ellipse cx="300" cy="70" rx="50" ry="10" fill="none" stroke="#00f3ff" stroke-width="3" opacity="0.95"/>',
+  '<ellipse cx="300" cy="70" rx="50" ry="10" fill="none" stroke="#ff007f" stroke-width="1" opacity="0.6"/>',
+  '<rect x="252" y="120" width="96" height="4" rx="2" fill="#ff007f" opacity="0.8"/>',
+  '<rect x="252" y="132" width="70" height="4" rx="2" fill="#00f3ff" opacity="0.6"/>',
+  '<g fill="#00ff88" opacity="0.8"><rect x="262" y="200" width="6" height="18"/><rect x="274" y="192" width="6" height="26"/><rect x="286" y="204" width="6" height="14"/><rect x="298" y="188" width="6" height="30"/><rect x="310" y="198" width="6" height="20"/><rect x="322" y="206" width="6" height="12"/><rect x="334" y="194" width="6" height="24"/></g>',
+  '<text x="24" y="295" fill="#00f3ff" font-family="monospace" font-size="13" font-weight="bold">NEXUS_CORE // AI VOICE STATION</text>',
+  '</svg>'
+].join("");
 const projects = [
   {
     id: 9,
@@ -143,6 +158,22 @@ const projects = [
     artworkKey: "terminal",
     mediaType: "image",
     mediaUrl: "img/zapretlauncher.png", screenshots: ["img/zapretlauncher.png"]
+  },
+  {
+    id: 10,
+    title: "NEXUS CORE // Голосовая ИИ-колонка",
+    category: "program",
+    categoryLabel: "ПРОГРАММЫ",
+    isNew: true,
+    version: "AI VOICE STATION • WEB & MOBILE",
+    fileName: "NEXUS_CORE // веб-модуль",
+    filePath: "#nexus-core",
+    shortDesc: "Голосовая ИИ-колонка прямо на сайте: живой эквалайзер, поиск ответов в интернете, шёпот-режим и фильтр 18+.",
+    fullDesc: "Интерактивная кибер-станция NEXUS CORE: принимает голосовой ввод (SpeechRecognition ru-RU), отвечает синтезированным русским голосом с учётом времени суток и шёпота, ищет ответы через Википедию, решает примеры, называет время, управляет снегом на витрине и знает все программы сайта и Escape from Tarkov. Возрастной фильтр 18+ / До 18 лет — всё работает в браузере на ПК и смартфоне, без ключей и регистрации.",
+    tags: ["AI Колонка", "Голос", "Поиск", "18+ Фильтр"],
+    artworkKey: "nexusCoreArt",
+    mediaType: "nexuscore",
+    mediaUrl: ""
   },
   {
     id: 1,
@@ -351,7 +382,7 @@ function openModal(project) {
   document.getElementById("modalTitle").textContent = project.title;
   document.getElementById("modalVersion").textContent = project.version;
   document.getElementById("modalFullDesc").textContent = project.fullDesc;
-  document.getElementById("modalFileName").textContent = project.fileName + " (Яндекс Диск)";
+  document.getElementById("modalFileName").textContent = (project.mediaType === "tarkovgame" || project.mediaType === "nexuscore") ? project.fileName : project.fileName + " (Яндекс Диск)";
 
   const dlLink = document.getElementById("modalDownloadLink");
   dlLink.href = project.filePath;
@@ -409,6 +440,13 @@ function openModal(project) {
     dlLink.removeAttribute("target");
     dlLink.textContent = "🎮 НОВЫЙ РЕЙД (ЗАНОВО)";
     dlLink.href = "javascript:void(0)"; dlLink.onclick = function (e) { e.preventDefault(); e.stopPropagation(); initTarkovMiniGame("tarkovGameContainer"); };
+  } else if (project.mediaType === "nexuscore") {
+    previewBox.innerHTML = '<div id="nexusCoreContainer" onclick="event.stopPropagation()" style="width:100%;"></div>';
+    setTimeout(function () { initNexusCore("nexusCoreContainer"); }, 30);
+    dlLink.href = "javascript:void(0)";
+    dlLink.removeAttribute("target");
+    dlLink.textContent = "🤖 СТАНЦИЯ NEXUS CORE // ONLINE";
+    dlLink.onclick = function (e) { e.preventDefault(); e.stopPropagation(); };
     } else if (project.mediaType === "vortex") {
     previewBox.innerHTML =
       '<div onclick="event.stopPropagation()" style="display:flex;flex-direction:column;gap:10px;width:100%;">' +
@@ -1247,3 +1285,408 @@ grid.addEventListener("mousemove", function (e) {
     }
   });
 })();
+// === NEXUS CORE // ГОЛОСОВАЯ ИИ-КОЛОНКА ===
+var nexusCore = {
+  age: null,
+  whisperMode: "auto",
+  voiceOn: true,
+  voice: null,
+  voicesLoaded: false,
+  rec: null,
+  listening: false,
+  micStream: null,
+  audioCtx: null,
+  analyser: null,
+  micLevelTimer: null,
+  lastMicLevel: 0,
+  ui: null
+};
+
+function nexusCorePickVoice() {
+  if (!window.speechSynthesis) return;
+  var all = window.speechSynthesis.getVoices();
+  if (!all || !all.length) return;
+  var ru = all.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; });
+  if (!ru.length) { nexusCore.voice = null; nexusCore.voicesLoaded = true; return; }
+  var priority = ["Svetlana", "Microsoft", "Google", "Milena"];
+  var chosen = null;
+  for (var p = 0; p < priority.length && !chosen; p++) {
+    for (var i = 0; i < ru.length; i++) {
+      if (ru[i].name.indexOf(priority[p]) !== -1) { chosen = ru[i]; break; }
+    }
+  }
+  nexusCore.voice = chosen || ru[0];
+  nexusCore.voicesLoaded = true;
+}
+if (window.speechSynthesis) {
+  nexusCorePickVoice();
+  window.speechSynthesis.onvoiceschanged = nexusCorePickVoice;
+}
+
+function nexusCoreAutoWhisper() {
+  var h = new Date().getHours();
+  return h >= 23 || h < 5;
+}
+function nexusCoreWhisperActive() {
+  if (nexusCore.whisperMode === "on") return true;
+  if (nexusCore.whisperMode === "off") return false;
+  if (nexusCoreAutoWhisper()) return true;
+  return nexusCore.listening && nexusCore.lastMicLevel > 0 && nexusCore.lastMicLevel < 12;
+}
+
+function nexusCoreSetStatus(status) {
+  var ui = nexusCore.ui;
+  if (!ui) return;
+  ui.ring.setAttribute("class", "nc-ring nc-" + status);
+  ui.eq.className = "nc-eq" + (status === "listening" || status === "speaking" ? " active" : "");
+  var labels = { idle: "ОЖИДАНИЕ", listening: "СЛУШАЮ...", whisper: "ШЁПОТ-РЕЖИМ", searching: "ПОИСК В СЕТИ...", speaking: "ГОВОРИТ" };
+  ui.statusLabel.textContent = labels[status] || "ОЖИДАНИЕ";
+  ui.statusLabel.style.color = { idle: "#00f3ff", listening: "#ff007f", whisper: "#a855f7", searching: "#facc15", speaking: "#00ff88" }[status] || "#00f3ff";
+}
+
+function nexusCoreSpeak(text) {
+  if (!window.speechSynthesis || !nexusCore.voiceOn) return;
+  nexusCorePickVoice();
+  window.speechSynthesis.cancel();
+  var clean = String(text).replace(/\[[^\]]*\]/g, "").replace(/[*_#`]/g, "").trim();
+  if (!clean) return;
+  var parts = clean.match(/[^.!?…]+[.!?…]?/g) || [clean];
+  var queue = parts.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 1; });
+  if (!queue.length) return;
+  var whisper = nexusCoreWhisperActive();
+  nexusCoreSetStatus("speaking");
+  queue.forEach(function (sent, i) {
+    var u = new SpeechSynthesisUtterance(sent);
+    u.lang = "ru-RU";
+    if (nexusCore.voice) u.voice = nexusCore.voice;
+    u.volume = whisper ? 0.25 : 1;
+    u.rate = whisper ? 0.88 : 1;
+    if (i === queue.length - 1) {
+      u.onend = function () { nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); };
+      u.onerror = u.onend;
+    }
+    window.speechSynthesis.speak(u);
+  });
+}
+
+function nexusCoreAddMsg(text, who) {
+  var log = document.getElementById("ncLog");
+  if (!log) return;
+  var div = document.createElement("div");
+  div.className = "nc-msg nc-msg-" + who;
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+var NEXUS_SAFE_BLOCK = /(18\+|порно|эротик|секс|алкогол|водк|виски|коньяк|пиво|вино|шнапс|вейп|сигарет|курени|наркото|меф|героин|кокаин|метадон|казино|букмекер|betting|ставка|рулетк|убийств|насили|расстрел|пушк|теракт|бля|сука|мудак|пизд|пошл|хуй|еба|дерьм|гандон)/i;
+
+function nexusCoreToggleSnow(on) {
+  var btn = document.getElementById("toggleSnowBtn");
+  if (!btn) return "Кнопка снега не найдена на странице.";
+  var isOn = btn.textContent.indexOf("ВКЛ") !== -1;
+  if (isOn !== on) btn.click();
+  return on ? "❄️ Снег включён! Новая новогодняя атмосфера активна." : "❄️ Снег выключен.";
+}
+
+function nexusCoreMath(q) {
+  var expr = q.replace(/посчитай|вычисли|сколько будет|чему равно/gi, "").replace(/\^/g, "**").replace(/×/g, "*").replace(/÷/g, "/").replace(/,/g, ".").trim();
+  if (!/^[\d+\-*/().%\s]+$/.test(expr) || !/\d/.test(expr) || !/[+\-*/%]/.test(expr)) return null;
+  try {
+    /* безопасно: только цифры и операторы после проверки регуляркой */
+    var val = Function('"use strict";return (' + expr + ')')();
+    if (typeof val === "number" && isFinite(val)) return "Результат: " + Math.round(val * 10000) / 10000;
+  } catch (e) {}
+  return null;
+}
+
+function nexusCoreSyncAnswer(q) {
+  var ql = q.toLowerCase();
+  if (nexusCore.age === "safe" && NEXUS_SAFE_BLOCK.test(q)) {
+    return "⛔ Безопасный режим «До 18 лет»: эта тема закрыта возрастным фильтром. Могу помочь с чем-то другим — найти информацию в Википедии, посчитать пример или рассказать о программах сайта!";
+  }
+  if (/(включ|запусти|давай).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(true);
+  if (/(выключ|останов|убери|отключ).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(false);
+  if (/(который час|сколько времени|текущее время|назови время|сколько сейчас)/.test(ql)) return "Сейчас " + new Date().toLocaleTimeString("ru-RU") + ".";
+  if (/(какое сегодня число|какая дата|сегодняшняя дата|день недели|какой сегодня день)/.test(ql)) return "Сегодня " + new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".";
+  var math = nexusCoreMath(q);
+  if (math) return math;
+  if (/(кто ты|что ты такое|расскажи о себе|представься)/.test(ql)) return "Я — NEXUS CORE, голосовая ИИ-колонка витрины NEXUS // LAB. Умею включать снег, считать, называть время, рассказывать о программах сайта и искать ответы в Википедии.";
+  for (var i = 0; i < projects.length; i++) {
+    var p = projects[i];
+    if (ql.indexOf(p.title.toLowerCase()) !== -1 || (p.title === "DnsSiteChecker" && /\bdns\b/.test(ql))) return p.title + ": " + p.shortDesc;
+  }
+  if (/(тарков|tarkov|\beft\b|escape from tarkov)/.test(ql)) return "Escape from Tarkov — хардкорный militarный шутер. На витрине NEXUS // LAB есть TarkovQuests с трекером квестов, TarkovCalc с ценами барахолки и мини-игра Loot & Extract. Что именно вас интересует?";
+  return null;
+}
+function nexusCoreWiki(question, cb) {
+  var searchUrl = "https://ru.wikipedia.org/w/api.php?origin=*&action=query&list=search&srsearch=" + encodeURIComponent(question) + "&format=json&srlimit=1";
+  fetch(searchUrl).then(function (r) { return r.json(); }).then(function (data) {
+    var hit = data && data.query && data.query.search && data.query.search[0];
+    if (!hit) return cb(null);
+    return fetch("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title)).then(function (r2) { return r2.json(); }).then(function (sum) {
+      cb(sum && sum.extract ? sum.extract : null);
+    }).catch(function () { cb(null); });
+  }).catch(function () { cb(null); });
+}
+
+function nexusCoreShorten(text) {
+  var sentences = [];
+  var rest = String(text);
+  while (rest.length && sentences.length < 3) {
+    var idx = rest.search(/[.!?…]/);
+    if (idx === -1) break;
+    sentences.push(rest.slice(0, idx + 1).trim());
+    rest = rest.slice(idx + 1);
+  }
+  return (sentences.join(" ") || text).trim();
+}
+
+function nexusCoreReply(text, forceWhisper) {
+  var w = !!forceWhisper || nexusCoreWhisperActive();
+  nexusCoreAddMsg("🤖 " + (w ? "[🤫 шёпотом] " : "") + text, "bot");
+  nexusCoreSpeak(text);
+}
+
+function nexusCoreHandleQuestion(question, forceWhisper) {
+  var q = String(question || "").trim();
+  if (!q) return;
+  nexusCoreAddMsg("👤 " + q, "user");
+  var answer = nexusCoreSyncAnswer(q);
+  if (answer) { nexusCoreReply(answer, forceWhisper); return; }
+  nexusCoreSetStatus("searching");
+  nexusCoreAddMsg("🌐 Ищу ответ в Википедии...", "sys");
+  nexusCoreWiki(q, function (text) {
+    if (text) nexusCoreReply("📚 " + nexusCoreShorten(text), forceWhisper);
+    else nexusCoreReply("К сожалению, не смог найти ответ в Википедии. Попробуйте переформулировать вопрос.", forceWhisper);
+  });
+}
+
+function nexusCoreStartMicMeter() {
+  nexusCore.lastMicLevel = 0;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    nexusCore.micStream = stream;
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    nexusCore.audioCtx = new Ctx();
+    var src = nexusCore.audioCtx.createMediaStreamSource(stream);
+    nexusCore.analyser = nexusCore.audioCtx.createAnalyser();
+    nexusCore.analyser.fftSize = 256;
+    src.connect(nexusCore.analyser);
+    var data = new Uint8Array(nexusCore.analyser.frequencyBinCount);
+    nexusCore.micLevelTimer = setInterval(function () {
+      if (!nexusCore.analyser) return;
+      nexusCore.analyser.getByteTimeDomainData(data);
+      var sum = 0;
+      for (var i = 0; i < data.length; i++) { var v = (data[i] - 128) / 128; sum += v * v; }
+      nexusCore.lastMicLevel = Math.sqrt(sum / data.length) * 100;
+    }, 100);
+  }).catch(function () {});
+}
+
+function nexusCoreStopMicMeter() {
+  clearInterval(nexusCore.micLevelTimer);
+  nexusCore.micLevelTimer = null;
+  if (nexusCore.micStream) {
+    nexusCore.micStream.getTracks().forEach(function (t) { t.stop(); });
+    nexusCore.micStream = null;
+  }
+  if (nexusCore.audioCtx) { try { nexusCore.audioCtx.close(); } catch (e) {} nexusCore.audioCtx = null; }
+  nexusCore.analyser = null;
+}
+function nexusCoreStartListening() {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    nexusCoreAddMsg("[!] Голосовой ввод не поддерживается в этом браузере. Воспользуйтесь текстовым полем — колонка ответит так же.", "sys");
+    return;
+  }
+  if (nexusCore.listening) return;
+  nexusCore.listening = true;
+  nexusCoreSetStatus("listening");
+  nexusCoreAddMsg("🎙️ Слушаю... говорите!", "sys");
+  var rec = new SR();
+  rec.lang = "ru-RU";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.continuous = false;
+  nexusCore.rec = rec;
+  nexusCoreStartMicMeter();
+  rec.onresult = function (e) {
+    var text = (e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "";
+    nexusCore.listening = false;
+    nexusCoreStopMicMeter();
+    var quiet = nexusCore.lastMicLevel > 0 && nexusCore.lastMicLevel < 12;
+    nexusCore.lastMicLevel = 0;
+    var whisper = nexusCore.whisperMode === "on" || (nexusCore.whisperMode === "auto" && (quiet || nexusCoreAutoWhisper()));
+    nexusCoreHandleQuestion(text, whisper);
+  };
+  rec.onerror = function () {
+    nexusCore.listening = false;
+    nexusCoreStopMicMeter();
+    nexusCore.lastMicLevel = 0;
+    nexusCoreSetStatus("idle");
+    nexusCoreAddMsg("[!] Не удалось распознать речь. Проверьте микрофон или введите вопрос текстом.", "sys");
+  };
+  rec.onend = function () {
+    nexusCoreStopMicMeter();
+    nexusCore.lastMicLevel = 0;
+    if (nexusCore.listening) { nexusCore.listening = false; nexusCoreSetStatus("idle"); }
+  };
+  try { rec.start(); } catch (e) { nexusCore.listening = false; nexusCoreSetStatus("idle"); }
+}
+
+function nexusCoreGreet() {
+  var h = new Date().getHours();
+  var text, whisper = false;
+  if (h >= 5 && h < 12) text = "Доброе утро! NEXUS CORE на связи. Спросите что-нибудь голосом или текстом.";
+  else if (h >= 12 && h < 18) text = "Добрый день! NEXUS CORE на связи. Спросите что-нибудь голосом или текстом.";
+  else if (h >= 18 && h < 23) text = "Добрый вечер! NEXUS CORE на связи. Спросите что-нибудь голосом или текстом.";
+  else { text = "Доброй ночи... Перехожу в тихий режим. NEXUS CORE на связи."; whisper = true; }
+  if (whisper) { nexusCore.whisperMode = "on"; nexusCoreUpdateWhisperBtn(); }
+  nexusCoreAddMsg("🤖 " + (whisper ? "[🤫 шёпотом] " : "") + text, "bot");
+  nexusCoreSpeak(text);
+}
+
+function nexusCoreUpdateAgeBtn() {
+  var btn = document.getElementById("ncAgeBtn");
+  if (!btn) return;
+  btn.textContent = nexusCore.age === "safe" ? "🛡️ До 18 лет (Безопасный режим)" : "🔞 18+ (Полный доступ)";
+}
+function nexusCoreUpdateWhisperBtn() {
+  var btn = document.getElementById("ncWhisperBtn");
+  if (!btn) return;
+  var labels = { auto: "🤫 Шёпот: АВТО", on: "🤫 Шёпот: ВКЛ", off: "🤫 Шёпот: ВЫКЛ" };
+  btn.textContent = labels[nexusCore.whisperMode] || labels.auto;
+}
+function initNexusCore(containerId) {
+  var box = document.getElementById(containerId);
+  if (!box || box.dataset.nexusReady) return;
+  box.dataset.nexusReady = "1";
+
+  var eqSpans = "";
+  for (var i = 0; i < 16; i++) {
+    eqSpans += '<span style="height:' + (8 + Math.round(Math.random() * 14)) + '%;animation-delay:' + ((i % 8) * 0.09).toFixed(2) + 's"></span>';
+  }
+
+  box.innerHTML =
+    '<div class="nc-station">' +
+      '<div class="nc-topbar">' +
+        '<button type="button" id="ncAgeBtn" class="nc-ctl"></button>' +
+        '<button type="button" id="ncWhisperBtn" class="nc-ctl">🤫 Шёпот: АВТО</button>' +
+        '<button type="button" id="ncVoiceBtn" class="nc-ctl">🔊 Голос: ВКЛ</button>' +
+        '<button type="button" id="ncTestBtn" class="nc-ctl">🔔 Тест звука</button>' +
+      '</div>' +
+      '<div class="nc-stage">' +
+        '<svg class="nc-svg" viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' +
+            '<linearGradient id="ncBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16213a"/><stop offset="100%" stop-color="#0b1220"/></linearGradient>' +
+            '<pattern id="ncPerf" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.8" fill="#05070e"/></pattern>' +
+          '</defs>' +
+          '<path d="M46 55 L46 200 A64 15 0 0 0 174 200 L174 55" fill="url(#ncBody)" stroke="#1e293b" stroke-width="2"/>' +
+          '<path d="M46 55 L46 200 A64 15 0 0 0 174 200 L174 55" fill="url(#ncPerf)" opacity="0.9"/>' +
+          '<ellipse cx="110" cy="55" rx="64" ry="14" fill="#0d1322" stroke="#1e293b" stroke-width="2"/>' +
+          '<ellipse id="ncRing" class="nc-ring nc-idle" cx="110" cy="55" rx="54" ry="11" fill="none" stroke="#00f3ff" stroke-width="3"/>' +
+          '<rect x="58" y="105" width="104" height="5" rx="2.5" fill="#ff007f" opacity="0.85"/>' +
+          '<rect x="58" y="118" width="76" height="5" rx="2.5" fill="#00f3ff" opacity="0.6"/>' +
+          '<text x="110" y="238" text-anchor="middle" fill="#8892b0" font-family="monospace" font-size="10">NEXUS CORE // VOICE STATION</text>' +
+        '</svg>' +
+        '<div class="nc-status-label" id="ncStatusText">ОЖИДАНИЕ</div>' +
+        '<div class="nc-eq" id="ncEq">' + eqSpans + '</div>' +
+      '</div>' +
+      '<div class="nc-log" id="ncLog"></div>' +
+      '<button type="button" id="ncMicBtn" class="nc-mic">🎙️ СПРОСИТЬ ГОЛОСОМ</button>' +
+      '<div class="nc-chips">' +
+        '<button type="button" class="nc-chip" data-q="Кто ты?">Кто ты?</button>' +
+        '<button type="button" class="nc-chip" data-q="Который час?">Который час?</button>' +
+        '<button type="button" class="nc-chip" data-q="Посчитай 12*7+5">12*7+5</button>' +
+        '<button type="button" class="nc-chip" data-q="Расскажи про Escape from Tarkov">Про Tarkov</button>' +
+      '</div>' +
+      '<div class="nc-inputrow">' +
+        '<input type="text" id="ncTextInput" class="nc-input" placeholder="Вопрос колонке..." maxlength="300" />' +
+        '<button type="button" id="ncSendBtn" class="nc-send">➤</button>' +
+      '</div>' +
+      '<div class="nc-agegate" id="ncAgeGate">' +
+        '<div class="nc-agegate-plaque">' +
+          '<div class="nc-agegate-title">🔐 NEXUS CORE // ПРОВЕРКА ВОЗРАСТА</div>' +
+          '<p>Выберите режим доступа к колонке:</p>' +
+          '<button type="button" data-age="18+">🔞 18+ (Полный доступ)</button>' +
+          '<button type="button" data-age="safe">🛡️ До 18 лет (Безопасный режим)</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  nexusCore.ui = {
+    ring: document.getElementById("ncRing"),
+    eq: document.getElementById("ncEq"),
+    statusLabel: document.getElementById("ncStatusText")
+  };
+
+  var storedAge = null;
+  try { storedAge = localStorage.getItem("nexus_core_age"); } catch (e) {}
+  nexusCore.age = (storedAge === "safe" || storedAge === "18+") ? storedAge : null;
+  var gate = document.getElementById("ncAgeGate");
+  if (nexusCore.age) {
+    gate.classList.add("hidden");
+    nexusCoreUpdateAgeBtn();
+    nexusCoreAddMsg("🤖 Станция активна. Режим доступа: " + (nexusCore.age === "safe" ? "До 18 лет 🛡️" : "18+ 🔞") + ". Нажмите «🎙️ СПРОСИТЬ ГОЛОСОМ» или напишите вопрос.", "bot");
+  } else {
+    nexusCoreUpdateAgeBtn();
+    gate.querySelectorAll("button[data-age]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        nexusCore.age = b.dataset.age;
+        try { localStorage.setItem("nexus_core_age", nexusCore.age); } catch (e) {}
+        gate.classList.add("hidden");
+        nexusCoreUpdateAgeBtn();
+        nexusCoreAddMsg("🔐 Возраст подтверждён: " + (nexusCore.age === "safe" ? "безопасный режим 🛡️" : "полный доступ 🔞") + ".", "sys");
+        nexusCoreGreet();
+      });
+    });
+  }
+
+  document.getElementById("ncAgeBtn").addEventListener("click", function () {
+    nexusCore.age = nexusCore.age === "safe" ? "18+" : "safe";
+    try { localStorage.setItem("nexus_core_age", nexusCore.age); } catch (e) {}
+    nexusCoreUpdateAgeBtn();
+    nexusCoreAddMsg("🔐 Режим доступа переключён: " + (nexusCore.age === "safe" ? "До 18 лет 🛡️" : "18+ 🔞") + ".", "sys");
+  });
+  document.getElementById("ncWhisperBtn").addEventListener("click", function () {
+    var order = ["auto", "on", "off"];
+    var idx = order.indexOf(nexusCore.whisperMode);
+    nexusCore.whisperMode = order[(idx + 1) % order.length];
+    nexusCoreUpdateWhisperBtn();
+    nexusCoreSetStatus(nexusCore.whisperMode === "on" ? "whisper" : "idle");
+    nexusCoreAddMsg("🤫 Режим шёпота: " + ({ auto: "АВТО (тихий голос и ночь)", on: "ВКЛ", off: "ВЫКЛ" })[nexusCore.whisperMode] + ".", "sys");
+  });
+  document.getElementById("ncVoiceBtn").addEventListener("click", function () {
+    nexusCore.voiceOn = !nexusCore.voiceOn;
+    this.textContent = nexusCore.voiceOn ? "🔊 Голос: ВКЛ" : "🔊 Голос: ВЫКЛ";
+    if (!nexusCore.voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+    nexusCoreAddMsg(nexusCore.voiceOn ? "🔊 Озвучка включена." : "🔇 Озвучка выключена — ответы только текстом.", "sys");
+  });
+  document.getElementById("ncTestBtn").addEventListener("click", function () {
+    nexusCoreAddMsg("🔔 Тест звука: проверка речевого модуля NEXUS CORE.", "sys");
+    if (!nexusCore.voicesLoaded) nexusCorePickVoice();
+    if (nexusCore.voice) nexusCoreAddMsg("🤖 Выбранный голос: " + nexusCore.voice.name + " (" + nexusCore.voice.lang + ").", "sys");
+    else nexusCoreAddMsg("[!] Русский голос не найден в системе — проверка невозможна.", "sys");
+    nexusCoreSpeak("Тест звука. NEXUS CORE, проверка речевого модуля. Слышимость отличная!");
+  });
+  document.getElementById("ncMicBtn").addEventListener("click", nexusCoreStartListening);
+  document.getElementById("ncSendBtn").addEventListener("click", function () {
+    var input = document.getElementById("ncTextInput");
+    var val = input.value.trim();
+    if (!val) return;
+    input.value = "";
+    nexusCoreHandleQuestion(val, false);
+  });
+  document.getElementById("ncTextInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      var val = this.value.trim();
+      if (!val) return;
+      this.value = "";
+      nexusCoreHandleQuestion(val, false);
+    }
+  });
+  document.querySelectorAll(".nc-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () { nexusCoreHandleQuestion(chip.dataset.q, false); });
+  });
+  nexusCoreSetStatus("idle");
+}
