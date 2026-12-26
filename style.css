@@ -1586,7 +1586,7 @@ body {
   align-items: center;
   gap: 8px;
 }
-.nc-svg { width: 100%; max-width: 230px; height: auto; }
+.nc-svg { width: 100%; max-width: 172px; height: auto; }
 .nc-status-label {
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -1609,7 +1609,7 @@ body {
   display: flex;
   align-items: flex-end;
   gap: 3px;
-  height: 44px;
+  height: 32px;
   width: 100%;
   max-width: 300px;
 }
@@ -1626,8 +1626,9 @@ body {
   background: #060912;
   border: 1px solid rgba(0, 243, 255, 0.25);
   border-radius: 6px;
-  height: 175px;
+  height: 140px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px;
   display: flex;
   flex-direction: column;

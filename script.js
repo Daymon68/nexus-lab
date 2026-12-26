@@ -1347,33 +1347,39 @@ function nexusCoreSetStatus(status) {
 function nexusCoreSpeak(text) {
   if (!window.speechSynthesis || !nexusCore.voiceOn) return;
   nexusCorePickVoice();
-  window.speechSynthesis.cancel();
   var clean = String(text).replace(/\[[^\]]*\]/g, "").replace(/[*_#`]/g, "").trim();
   if (!clean) return;
   var parts = clean.match(/[^.!?…]+[.!?…]?/g) || [clean];
   var queue = parts.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 1; });
   if (!queue.length) return;
-  var whisper = nexusCoreWhisperActive();
-  nexusCoreSetStatus("speaking");
-  var startQueue = function () {
-    if (window.speechSynthesis.resume) { try { window.speechSynthesis.resume(); } catch (err) {} }
-    queue.forEach(function (sent, i) {
-    var u = new SpeechSynthesisUtterance(sent);
-    u.lang = "ru-RU";
-    u.onerror = function (err) { nexusCoreAddMsg("[!] Ошибка речевого модуля: " + (err && err.error ? err.error : "unknown"), "sys"); };
-    if (nexusCore.voice) u.voice = nexusCore.voice;
-    u.volume = whisper ? 0.25 : 1;
-    u.rate = whisper ? 0.88 : 1;
-    if (i === queue.length - 1) {
-      u.onend = function () { nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); };
-      u.onerror = u.onend;
-    }
-    window.speechSynthesis.speak(u);
-  });
-  };
-  setTimeout(startQueue, 70);
+  nexusCoreSpeakQueue(queue, nexusCoreWhisperActive(), nexusCore.voice, 0);
 }
 
+function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
+  window.speechSynthesis.cancel();
+  nexusCoreSetStatus("speaking");
+  setTimeout(function () {
+    try { if (window.speechSynthesis.resume) window.speechSynthesis.resume(); } catch (e) {}
+    queue.forEach(function (sent, i) {
+      var u = new SpeechSynthesisUtterance(sent);
+      u.lang = "ru-RU";
+      u.volume = (whisper && attempt === 0) ? 0.25 : 1;
+      u.rate = (whisper && attempt === 0) ? 0.88 : 1;
+      if (attempt === 0 && voiceObj) u.voice = voiceObj;
+      u.onend = function () { if (i === queue.length - 1) nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); };
+      u.onerror = function (err) {
+        var reason = err && err.error ? err.error : "unknown";
+        if (attempt < 1) {
+          nexusCoreSpeakQueue(queue, false, null, attempt + 1);
+        } else {
+          nexusCoreAddMsg("[!] Ошибка синтеза речи (" + reason + "). В этом браузере модуль озвучки может быть ограничен — откройте сайт в Chrome или Edge для гарантированной речи.", "sys");
+          nexusCoreSetStatus("idle");
+        }
+      };
+      window.speechSynthesis.speak(u);
+    });
+  }, 120);
+}
 function nexusCoreAddMsg(text, who) {
   var log = document.getElementById("ncLog");
   if (!log) return;
