@@ -1388,6 +1388,8 @@ function nexusCoreAddMsg(text, who) {
   div.textContent = text;
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
+  var mw = document.querySelector(".modal-window");
+  if (mw) { var keepTop = mw.scrollTop; requestAnimationFrame(function () { mw.scrollTop = keepTop; }); }
 }
 var NEXUS_SAFE_BLOCK = /(18\+|порно|эротик|секс|алкогол|водк|виски|коньяк|пиво|вино|шнапс|вейп|сигарет|курени|наркото|меф|героин|кокаин|метадон|казино|букмекер|betting|ставка|рулетк|убийств|насили|расстрел|пушк|теракт|бля|сука|мудак|пизд|пошл|хуй|еба|дерьм|гандон)/i;
 
@@ -1706,6 +1708,12 @@ function initNexusCore(containerId) {
     if (synthOk) { ruCount = window.speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") === 0; }).length; }
     nexusCoreAddMsg("⚙️ Сборка колонки v2.1 // TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", русских голосов: " + ruCount + (nexusCore.voice ? ", выбран: " + nexusCore.voice.name : "") + ".", "sys");
   }, 300);
+  var ncStation = box.querySelector(".nc-station");
+  if (ncStation) {
+    ncStation.addEventListener("mousedown", function (e) {
+      if (e.target.closest && e.target.closest("button")) e.preventDefault();
+    });
+  }
 }
 // Страховка: клики внутри окна обзора никогда не закрывают модалку
 document.getElementById("modalPreviewBox").addEventListener("click", function (e) { e.stopPropagation(); });
