@@ -247,6 +247,21 @@ const projects = [
     artworkKey: "tarkovGameArt",
     mediaType: "tarkovgame",
     mediaUrl: ""
+  },
+  {
+    id: 9,
+    title: "ZapretLauncher",
+    category: "utility",
+    categoryLabel: "УТИЛИТА",
+    version: "v2.0.0 • WinDivert",
+    fileName: "ZapretLauncher.zip",
+    filePath: "https://disk.yandex.ru/d/IKSGxf0FJUC0gg",
+    shortDesc: "Лаунчер Zapret для обхода блокировок YouTube, Discord и Telegram: автоподбор прокси, профили обхода и MTProto для TG.",
+    fullDesc: "Графический лаунчер на базе Zapret (winws2 / WinDivert): переключатели сервисов YouTube, Discord и Telegram, подбор лучшего профиля обхода из 24+ (например, ALT 5), автоматический запуск MTProto-прокси для Telegram в один клик и живой журнал запуска с пингом. Распакуй архив и запускай от имени администратора.",
+    tags: ["Zapret", "DPI Bypass", "YouTube / Discord / TG", "Windows"],
+    artworkKey: "terminal",
+    mediaType: "image",
+    mediaUrl: "img/zapretlauncher.png", screenshots: ["img/zapretlauncher.png"]
   }
 ];
 const grid = document.getElementById("projectsGrid");
