@@ -1203,6 +1203,12 @@ grid.addEventListener("mousemove", function (e) {
   if (!el) return;
   var target = new Date(2027, 0, 1, 0, 0, 0);
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function plural(n, one, few, many) {
+    var m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+    return many;
+  }
   function tick() {
     var diff = target.getTime() - Date.now();
     if (diff <= 0) {
@@ -1214,7 +1220,7 @@ grid.addEventListener("mousemove", function (e) {
     var d = Math.floor(s / 86400); s -= d * 86400;
     var h = Math.floor(s / 3600); s -= h * 3600;
     var m = Math.floor(s / 60); s -= m * 60;
-    el.textContent = "NY 2027: " + pad(d) + "d " + pad(h) + "h " + pad(m) + "m " + pad(s) + "s";
+    el.textContent = "🎄 До Нового года осталось: " + d + " " + plural(d, "день", "дня", "дней") + " " + h + " " + plural(h, "час", "часа", "часов") + " " + m + " " + plural(m, "минута", "минуты", "минут") + " " + s + " " + plural(s, "секунда", "секунды", "секунд");
   }
   tick();
   setInterval(tick, 1000);
