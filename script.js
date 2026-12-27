@@ -1361,6 +1361,7 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
   var token = ++nexusCoreSpeakToken;
   window.speechSynthesis.cancel();
   nexusCoreSetStatus("speaking");
+  
   // ВАЖНО для десктопного Chrome/Edge/Яндекс.Браузера: между cancel() и speak()
   // обязательна пауза — без неё десктопный Chrome отменяет новую фразу!
   setTimeout(function () {
@@ -1368,23 +1369,80 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
     // resume() вызываем ТОЛЬКО если движок реально на паузе: безусловный resume()
     // в ряд версий Chrome ломает синтез (synthesis-failed).
     try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
-    // Актуальный список голосов берём ПРЯМО ЗДЕСЬ (на момент запуска),
-    // плюс дублирующая загрузка висит на onvoiceschanged (см. nexusCorePickVoice).
-    var voices = window.speechSynthesis.getVoices() || [];
-    var ruVoice = null;
-    if (attempt === 0) {
-      ruVoice = voiceObj || voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; }) || null;
-    }
+    
     // Лестница попыток:
-    //   attempt 0 — выбранный русский голос (Svetlana/Irina/...)
-    //   attempt 1 — только lang="ru-RU", голос НЕ назначаем (лечит synthesis-failed)
-    //   attempt 2 — «голый» utterance без lang и voice (максимум совместимости)
+    //   attempt 0 — выбранный русский голос или ru-RU без конкретного голоса
+    //   attempt 1 — fallback на аудио-поток Google Translate TTS
+    if (attempt === 1) {
+      // ИСПОЛЬЗУЕМ РЕЗЕРВНЫЙ АУДИО-ПОТОК ЧЕРЕЗ GOOGLE TRANSLATE TTS
+      nexusCoreAudioFallback = new Audio();
+      nexusCoreAudioFallback.volume = whisper ? 0.25 : 1.0;
+      
+      var audioIdx = 0;
+      function playNextAudioChunk() {
+        if (token !== nexusCoreSpeakToken || !nexusCore.voiceOn) {
+          nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
+          return;
+        }
+        if (audioIdx >= queue.length) {
+          nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
+          return;
+        }
+        
+        var textChunk = queue[audioIdx++];
+        // Разбиваем слишком длинные фразы на части до 180 символов по границам предложений и запятых
+        var subChunks = [];
+        var rest = textChunk;
+        while (rest.length > 180) {
+          var cut = -1;
+          for (var k = 180; k > 60 && cut === -1; k--) {
+            var ch = rest.charAt(k);
+            if (ch === "," || ch === " " || ch === "." || ch === "!" || ch === "?" || ch === "…") cut = k;
+          }
+          if (cut === -1) cut = 180;
+          subChunks.push(rest.slice(0, cut));
+          rest = rest.slice(cut);
+        }
+        if (rest.trim()) subChunks.push(rest);
+        
+        function playSubChunk(i) {
+          if (token !== nexusCoreSpeakToken || !nexusCore.voiceOn) {
+            nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
+            return;
+          }
+          if (i >= subChunks.length) { playNextAudioChunk(); return; }
+          
+          // Google Translate TTS endpoint (бесплатный резервный поток озвучки)
+          var ttsUrl = "https://translate.google.com/translate_tts?ie=UTF-8&tl=ru&client=tw-ob&q=" + encodeURIComponent(subChunks[i]);
+          
+          var clip = new Audio(ttsUrl);
+          clip.volume = whisper ? 0.25 : 1;
+          clip.onended = function () { playSubChunk(i + 1); };
+          clip.onerror = function () {
+            // Если чанк не играет — пропускаем к следующему, не показывая ошибку
+            playSubChunk(i + 1);
+          };
+          clip.play().catch(function () {
+            // Autoplay заблокирован — молча пропускаем (текст уже в чате)
+            nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
+          });
+        }
+        
+        playSubChunk(0);
+      }
+      
+      playNextAudioChunk();
+      return;
+    }
+    
+    // Attempt 0: используем speechSynthesis с lang="ru-RU"
     var idx = 0;
     function failFinal(reason) {
       if (token !== nexusCoreSpeakToken) return;
-      nexusCoreAddMsg("[!] Ошибка синтеза речи (" + reason + "). Проверьте в Windows: Параметры → Время и язык → Речь — установлен ли русский голос. Или откройте сайт в Chrome/Edge.", "sys");
-      nexusCoreSetStatus("idle");
+      // Не показываем красное сообщение об ошибке — сразу переключаемся на fallback
+      nexusCoreSpeakQueue(queue, whisper, null, 1);
     }
+    
     // Фразы говорим ПОСЛЕДОВАТЕЛЬНО (через onend), а не пачкой —
     // параллельная постановка десятка utterance ломает десктопный Chrome.
     function speakNext() {
@@ -1394,21 +1452,22 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
         nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
         return;
       }
+      
       var sent = queue[idx++];
       var u = new SpeechSynthesisUtterance(sent);
-      if (attempt <= 1) u.lang = "ru-RU";
-      if (attempt === 0 && ruVoice) u.voice = ruVoice;
-      u.volume = (whisper && attempt === 0) ? 0.25 : 1;
-      u.rate = (whisper && attempt === 0) ? 0.88 : 1;
+      u.lang = "ru-RU"; // Только указываем язык, НЕ привязываемся к конкретным голосам Windows
+      u.volume = whisper ? 0.25 : 1;
+      u.rate = whisper ? 0.88 : 1;
+      
       var started = false;
       // Watchdog: если фраза не стартовала за 4 секунды — движок завис,
-      // переходим к следующей ступени лестницы.
+      // переходим к fallback.
       var watchdog = setTimeout(function () {
         if (token !== nexusCoreSpeakToken || started) return;
         try { u.cancel(); } catch (e) {}
-        if (attempt < 2) nexusCoreSpeakQueue(queue, false, null, attempt + 1);
-        else failFinal("timeout");
+        failFinal("timeout");
       }, 4000);
+      
       u.onstart = function () { started = true; clearTimeout(watchdog); };
       u.onend = function () {
         clearTimeout(watchdog);
@@ -1420,12 +1479,10 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
         if (token !== nexusCoreSpeakToken) return; // ошибка отменённой очереди — игнор
         var reason = err && err.error ? err.error : "unknown";
         if (reason === "interrupted" || reason === "canceled") return;
-        if (attempt < 2) {
-          nexusCoreSpeakQueue(queue, false, null, attempt + 1);
-          return;
-        }
+        // При любой ошибке synthesis-failed — сразу переключаемся на аудио-fallback
         failFinal(reason);
       };
+      
       window.speechSynthesis.speak(u);
     }
     speakNext();
@@ -1466,17 +1523,17 @@ function nexusCoreMath(q) {
 function nexusCoreSyncAnswer(q) {
   var ql = q.toLowerCase();
   if (nexusCore.age === "safe" && NEXUS_SAFE_BLOCK.test(q)) {
-    return "⛔ Безопасный режим «До 18 лет»: эта тема закрыта возрастным фильтром. Могу помочь с чем-то другим — найти информацию в Википедии, посчитать пример или рассказать о программах сайта!";
+    return "⛔ Безопасный режим «До 18 лет»: эта тема закрыта возрастным фильтром. Могу помочь с чем-то другим — ответить как нейросеть, посчитать пример или рассказать о программах сайта!";
   }
   if (/(включ|запусти|давай).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(true);
   if (/(выключ|останов|убери|отключ).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(false);
-  if (/^(привет|здравству|хай|салют|добрый (день|вечер)|доброе утро)/.test(ql)) return "Привет! Я NEXUS CORE — голосовая колонка витрины. Спросите меня о программах сайта, Escape from Tarkov, попросите посчитать пример или найти справку в Википедии.";
+  if (/^(привет|здравству|хай|салют|добрый (день|вечер)|доброе утро)/.test(ql)) return "Привет! Я NEXUS CORE — голосовая ИИ-колонка витрины на базе нейросети. Спросите меня о чём угодно, о программах сайта, Escape from Tarkov, попросите посчитать пример или сообщу погоду!";
   if (/(спасибо|благодар)/.test(ql)) return "Всегда пожалуйста! Обращайтесь ещё — я на связи.";
   if (/(который час|сколько времени|текущее время|назови время|сколько сейчас)/.test(ql)) return "Сейчас " + new Date().toLocaleTimeString("ru-RU") + ".";
   if (/(какое сегодня число|какая дата|сегодняшняя дата|день недели|какой сегодня день)/.test(ql)) return "Сегодня " + new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".";
   var math = nexusCoreMath(q);
   if (math) return math;
-  if (/(кто ты|что ты такое|расскажи о себе|представься)/.test(ql)) return "Я — NEXUS CORE, голосовая ИИ-колонка витрины NEXUS // LAB. Умею включать снег, считать, называть время, рассказывать о программах сайта, сообщать погоду и искать ответы в Википедии.";
+  if (/(кто ты|что ты такое|расскажи о себе|представься)/.test(ql)) return "Я — NEXUS CORE, голосовая ИИ-колонка витрины NEXUS // LAB с полноценным нейросетевым движком. Умею включать снег, считать, называть время, рассказывать о программах сайта, сообщать погоду и свободно отвечать на любые вопросы.";
   for (var i = 0; i < projects.length; i++) {
     var p = projects[i];
     if (ql.indexOf(p.title.toLowerCase()) !== -1 || (p.title === "DnsSiteChecker" && /\bdns\b/.test(ql))) return p.title + ": " + p.shortDesc;
@@ -1550,41 +1607,85 @@ function nexusCoreWiki(question, cb) {
   // Страховка от зависания намертво
   setTimeout(function () { finish(null); }, 20000);
 
-  // Источник 1: русская Википедия (в РФ может быть недоступна — таймаут 6 секунд на шаг)
-  var wikiSearch = nexusCoreFetchJson("https://ru.wikipedia.org/w/api.php?origin=*&action=query&list=search&srsearch=" + encodeURIComponent(question) + "&format=json&srlimit=1", 6000)
-    .then(function (data) {
-      var hit = data && data.query && data.query.search && data.query.search[0];
-      if (!hit) throw new Error("no hit");
-      if (!nexusCoreTitleRelevant(hit.title, question)) throw new Error("irrelevant hit: " + hit.title);
-      return nexusCoreFetchJson("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title), 6000)
-        .then(function (sum) {
-          if (sum && sum.extract && sum.extract.trim()) return sum.extract;
-          // Резерв: экстракты через api.php (origin=* — гарантированный CORS)
-          return nexusCoreFetchJson("https://ru.wikipedia.org/w/api.php?origin=*&action=query&prop=extracts&exintro&explaintext&redirects=1&format=json&titles=" + encodeURIComponent(hit.title), 6000)
-            .then(function (d2) {
-              var pages = d2 && d2.query && d2.query.pages;
-              var first = pages && Object.keys(pages)[0];
-              var ext = first && pages[first] && pages[first].extract;
-              if (!ext || !ext.trim()) throw new Error("no extract");
-              return ext;
-            });
-        });
+  // === ПОЛНОЦЕННЫЙ НЕЙРОСЕТЕВОЙ ИИ-ДВИЖК ЧЕРЕЗ POLLINATIONS.AI ===
+  
+  // Определяем пользовательский API-ключ из localStorage (OpenRouter/OpenAI)
+  var userApiKey = null;
+  try { userApiKey = localStorage.getItem("nexus_core_api_key"); } catch (e) {}
+  
+  // Системная инструкция для ИИ (зависит от возрастного режима)
+  var systemPrompt = "Ты — умная голосовая ИИ-колонка NEXUS CORE. Отвечай на русском языке живо, дружелюбно и по делу (2-4 предложения), без markdown-символов (*, #, `), чтобы ответ легко читался вслух.";
+  
+  if (nexusCore.age === "safe") {
+    systemPrompt += " Пользователю меньше 18 лет: категорически отказывайся обсуждать темы 18+, эротику, алкоголь, наркотики, насилие, казино и мат.";
+  }
+  
+  var requestBody = {
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: question }
+    ],
+    model: "openai"
+  };
+  
+  var apiUrl = "https://text.pollinations.ai";
+  var fetchOptions = {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(requestBody)
+  };
+  
+  // Если пользователь ввёл свой ключ OpenRouter/OpenAI — используем его
+  if (userApiKey && userApiKey.trim()) {
+    apiUrl = "https://openrouter.ai/api/v1/chat/completions";
+    fetchOptions.headers["Authorization"] = "Bearer " + userApiKey.trim();
+    fetchOptions.body = JSON.stringify({
+      messages: requestBody.messages,
+      model: "openai/gpt-3.5-turbo"
     });
-
-  // Источник 2: мгновенные ответы DuckDuckGo — доступен в РФ, CORS: *
-  var ddgSearch = nexusCoreFetchJson("https://api.duckduckgo.com/?q=" + encodeURIComponent(question) + "&format=json&no_html=1&skip_disambig=1&kl=ru-ru", 7000)
-    .then(function (d) {
-      if (d && d.AbstractText && d.AbstractText.trim()) return d.AbstractText;
-      if (d && d.Answer && String(d.Answer).trim()) return String(d.Answer);
-      var rel = d && d.RelatedTopics && d.RelatedTopics[0];
-      if (rel && rel.Text && rel.Text.trim()) return rel.Text;
-      if (rel && rel.Topics && rel.Topics[0] && rel.Topics[0].Text) return rel.Topics[0].Text;
-      throw new Error("ddg empty");
+  }
+  
+  // Отправляем запрос к нейросети с таймаутом 15 секунд
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+  
+  fetch(apiUrl, ctrl ? Object.assign({}, fetchOptions, { signal: ctrl.signal }) : fetchOptions)
+    .then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error("http " + r.status);
+      // Шлюз может вернуть и чистый текст, и JSON-ответ формата OpenAI
+      return r.text();
+    })
+    .then(function (raw) {
+      var answer = null;
+      if (typeof raw !== "string" || !raw.trim()) { finish(null); return; }
+      
+      // Пытаемся распарсить JSON (формат OpenAI), иначе используем сырой текст
+      try {
+        var data = JSON.parse(raw);
+        if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
+          answer = String(data.choices[0].message.content).trim();
+        } else if (data && data.message && data.message.content) {
+          answer = String(data.message.content).trim();
+        }
+      } catch (e) {
+        answer = raw.trim(); // pollinations отдаёт готовый текст напрямую
+      }
+      
+      if (answer) {
+        // Очищаем от markdown-символов для озвучки
+        answer = answer.replace(/[*_#`]/g, "").replace(/\[[^\]]*\]/g, "").trim();
+        finish(answer);
+      } else {
+        finish(null);
+      }
+    })
+    .catch(function (e) {
+      clearTimeout(timer);
+      finish(null);
     });
-
-  wikiSearch.then(finish, function () {
-    ddgSearch.then(finish, function () { finish(null); });
-  });
 }
 
 function nexusCoreShorten(text) {
@@ -1627,11 +1728,11 @@ function nexusCoreHandleQuestion(question, forceWhisper) {
     return;
   }
   nexusCoreSetStatus("searching");
-  nexusCoreAddMsg("🌐 Ищу ответ в Википедии...", "sys");
+  nexusCoreAddMsg("🧠 Нейросеть думает...", "sys");
   nexusCoreWiki(q, function (text) {
     nexusCoreSetStatus("idle");
-    if (text) nexusCoreReply("📚 " + nexusCoreShorten(text), forceWhisper);
-    else nexusCoreReply("К сожалению, не нашёл ответа в Википедии. Попробуйте переформулировать вопрос или спросите о программах сайта — о них я знаю точно!", forceWhisper);
+    if (text) nexusCoreReply("🤖 " + nexusCoreShorten(text), forceWhisper);
+    else nexusCoreReply("Не смог получить ответ от нейросети. Попробуйте переформулировать вопрос или спросите о программах сайта — о них я знаю точно!", forceWhisper);
   });
 }
 
@@ -1909,7 +2010,7 @@ function initNexusCore(containerId) {
     var synthOk = !!window.speechSynthesis;
     var ruCount = 0;
     if (synthOk) { ruCount = window.speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") === 0; }).length; }
-    nexusCoreAddMsg("⚙️ Сборка колонки v2.3 (погода + лестница TTS) // TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", русских голосов: " + ruCount + (nexusCore.voice ? ", выбран: " + nexusCore.voice.name : "") + ". Если голос молчит — нажмите «Тест звука» ещё раз: запускается лестница из 3 попыток.", "sys");
+    nexusCoreAddMsg("⚙️ Сборка колонки v3.0 (нейросеть + резервный TTS-поток) // TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", русских голосов: " + ruCount + ". При сбое системного синтеза автоматически включается резервная онлайн-озвучка.", "sys");
   }, 300);
   var ncStation = box.querySelector(".nc-station");
   if (ncStation) {
