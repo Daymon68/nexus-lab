@@ -14500,46 +14500,65 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     html, body {
       margin: 0 !important;
       padding: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
       background: #0b0f19 !important;
       overflow: hidden !important;
     }
+    #root {
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
     #root > div {
+      flex: 1 !important;
+      width: 100% !important;
       height: 100% !important;
-      min-height: 100% !important;
-      max-height: none !important;
+      max-height: 100dvh !important;
       display: flex !important;
       flex-direction: column !important;
       justify-content: space-between !important;
+      padding: 4px !important;
+      gap: 4px !important;
+    }
+    /* Делаем кнопки Меню / Карта / Звук / Пауза компактными, чтобы не наезжали на босса и котика */
+    #root button {
+      padding: 3px 6px !important;
+      font-size: 10px !important;
+      min-height: 24px !important;
+      line-height: 1.1 !important;
+    }
+    /* Сцена погони (верхний canvas) */
+    #root canvas:first-of-type {
+      width: 100% !important;
+      height: 18dvh !important;
+      min-height: 105px !important;
+      max-height: 145px !important;
+      margin-top: 26px !important;
+    }
+    /* Игровое поле с кристаллами (нижний canvas) — растягивается на всю доступную высоту */
+    #root canvas:last-of-type {
+      width: auto !important;
+      height: 48dvh !important;
+      max-width: 96vw !important;
+      max-height: 96vw !important;
+      aspect-ratio: 1 / 1 !important;
+      margin: auto !important;
+    }
+    /* Модальное окно перед стартом раунда и другие окна */
+    #root .fixed > div {
+      max-height: 92dvh !important;
+      overflow-y: auto !important;
+      padding: 12px !important;
     }
   }
 </style>
-<script>
-  function adjustMobileOnly() {
-    const root = document.getElementById('root');
-    if (!root) return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    if (vw < 600) {
-      const targetW = 460;
-      const scale = vw / targetW;
-      root.style.width = targetW + 'px';
-      root.style.height = (vh / scale) + 'px';
-      root.style.transform = 'scale(' + scale + ')';
-      root.style.transformOrigin = 'top left';
-      root.style.position = 'fixed';
-      root.style.top = '0';
-      root.style.left = '0';
-    } else {
-      root.style.cssText = '';
-    }
-  }
-  window.addEventListener('resize', adjustMobileOnly);
-  window.addEventListener('load', adjustMobileOnly);
-  setInterval(adjustMobileOnly, 400);
-</script>
 </body></html>
+
 
 
 
