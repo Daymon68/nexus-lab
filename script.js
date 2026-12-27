@@ -309,8 +309,8 @@ const projects = [
     categoryLabel: "ИГРЫ / ГАЙДЫ",
     version: "3D MATCH-3 • 1000 РАУНДОВ",
     fileName: "Kotik_i_Samocvety_3D.html",
-    filePath: "games/crystal-chase/index.html?v=5",
-    playUrl: "games/crystal-chase/Kotik_i_Samocvety_3D.zip",
+    filePath: "games/crystal-chase/Kotik_i_Samocvety_3D.zip",
+    playUrl: "games/crystal-chase/index.html?v=6",
     format: ".ZIP",
     shortDesc: "Приключенческая головоломка «три в ряд»: собирай объёмные 3D-самоцветы, активируй мега-комбо и помоги пушистому котику убежать от 25 уникальных монстров!",
     fullDesc: "Приключенческая головоломка «три в ряд» в полном 3D. Собирай комбинации из объемных самоцветов, активируй мощные мега-комбо и помогай милому котику преодолевать препятствия, спасаясь от 25 уникальных монстров! Полная поддержка мобильных устройств и плавный геймплей.",
@@ -2593,5 +2593,6 @@ function initNexusCore(containerId) {
 }
 // Страховка: клики внутри окна обзора никогда не закрывают модалку
 document.getElementById("modalPreviewBox").addEventListener("click", function (e) { e.stopPropagation(); });
+
 
 
