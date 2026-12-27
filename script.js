@@ -1358,14 +1358,26 @@ function nexusCoreSpeak(text) {
 function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
   window.speechSynthesis.cancel();
   nexusCoreSetStatus("speaking");
+  // ВАЖНО для десктопного Chrome/Edge/Яндекс.Браузера: между cancel() и speak()
+  // обязательна пауза — без неё десктопный Chrome отменяет новую фразу!
   setTimeout(function () {
-    try { if (window.speechSynthesis.resume) window.speechSynthesis.resume(); } catch (e) {}
+    // Движок речи на ПК часто зависает на паузе — принудительно снимаем её.
+    try { window.speechSynthesis.resume(); } catch (e) {}
+    // Актуальный список голосов берём ПРЯМО ЗДЕСЬ (на момент запуска),
+    // плюс дублирующая загрузка висит на onvoiceschanged (см. nexusCorePickVoice).
+    var voices = window.speechSynthesis.getVoices() || [];
+    var ruVoice = null;
+    if (attempt === 0 && voiceObj) {
+      ruVoice = voiceObj;
+    } else {
+      ruVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; }) || null;
+    }
     queue.forEach(function (sent, i) {
       var u = new SpeechSynthesisUtterance(sent);
       u.lang = "ru-RU";
       u.volume = (whisper && attempt === 0) ? 0.25 : 1;
       u.rate = (whisper && attempt === 0) ? 0.88 : 1;
-      if (attempt === 0 && voiceObj) u.voice = voiceObj;
+      if (ruVoice) u.voice = ruVoice;
       u.onend = function () { if (i === queue.length - 1) nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); };
       u.onerror = function (err) {
         var reason = err && err.error ? err.error : "unknown";
@@ -1378,7 +1390,7 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
       };
       window.speechSynthesis.speak(u);
     });
-  }, 120);
+  }, 60);
 }
 function nexusCoreAddMsg(text, who) {
   var log = document.getElementById("ncLog");
@@ -1518,33 +1530,63 @@ function nexusCoreStartListening() {
   nexusCoreAddMsg("🎙️ Слушаю... говорите!", "sys");
   var rec = new SR();
   rec.lang = "ru-RU";
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
+  rec.interimResults = true;
   rec.continuous = false;
+  rec.maxAlternatives = 1;
   nexusCore.rec = rec;
-  nexusCoreStartMicMeter();
+  // ВАЖНО: параллельный getUserMedia (nexusCoreStartMicMeter) здесь НЕ вызываем —
+  // он конфликтует со SpeechRecognition за микрофон, и распознавание не слышит
+  // пользователя ни на Android, ни на Windows! SpeechRecognition сам держит микрофон.
+  var liveInput = document.getElementById("ncTextInput");
   rec.onresult = function (e) {
-    var text = (e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || "";
+    var interim = "", finalText = "";
+    for (var i = e.resultIndex; i < e.results.length; i++) {
+      var t = (e.results[i][0] && e.results[i][0].transcript) || "";
+      if (e.results[i].isFinal) finalText += t; else interim += t;
+    }
+    if (!finalText && interim) {
+      // Промежуточное распознавание — показываем текст в реальном времени.
+      if (liveInput) liveInput.value = interim;
+      nexusCoreSetStatus("listening");
+      return;
+    }
+    if (!finalText) return;
     nexusCore.listening = false;
-    nexusCoreStopMicMeter();
-    var quiet = nexusCore.lastMicLevel > 0 && nexusCore.lastMicLevel < 12;
-    nexusCore.lastMicLevel = 0;
-    var whisper = nexusCore.whisperMode === "on" || (nexusCore.whisperMode === "auto" && (quiet || nexusCoreAutoWhisper()));
+    if (liveInput) liveInput.value = "";
+    var text = finalText.trim();
+    // Авто-шёпот: слово «шёпотом» в фразе или ночное время (23:00–05:00).
+    var whisperWord = /шёпотом|шепотом/i.test(text);
+    if (whisperWord) text = text.replace(/шёпотом|шепотом/gi, "").replace(/\s{2,}/g, " ").trim();
+    var whisper = whisperWord || nexusCore.whisperMode === "on" || (nexusCore.whisperMode === "auto" && nexusCoreAutoWhisper());
+    if (!text) {
+      nexusCoreSetStatus(nexusCore.whisperMode === "on" ? "whisper" : "idle");
+      nexusCoreAddMsg("🤫 Команду без вопроса расслышать не удалось — повторите с вопросом.", "sys");
+      return;
+    }
     nexusCoreHandleQuestion(text, whisper);
   };
-  rec.onerror = function () {
+  rec.onerror = function (e) {
+    var code = e && e.error ? e.error : "unknown";
+    var msg;
+    if (code === "no-speech") msg = "Не расслышал, повторите чуть громче.";
+    else if (code === "not-allowed" || code === "service-not-allowed") msg = "Разрешите доступ к микрофону в настройках браузера.";
+    else if (code === "audio-capture") msg = "Микрофон не найден. Проверьте устройство записи.";
+    else if (code === "network") msg = "Ошибка сети: распознавание речи требует подключения к интернету.";
+    else msg = "Не удалось распознать речь. Попробуйте ещё раз или введите вопрос текстом.";
     nexusCore.listening = false;
-    nexusCoreStopMicMeter();
-    nexusCore.lastMicLevel = 0;
     nexusCoreSetStatus("idle");
-    nexusCoreAddMsg("[!] Не удалось распознать речь. Проверьте микрофон или введите вопрос текстом.", "sys");
+    nexusCoreAddMsg("[!] " + msg, "sys");
   };
   rec.onend = function () {
-    nexusCoreStopMicMeter();
-    nexusCore.lastMicLevel = 0;
     if (nexusCore.listening) { nexusCore.listening = false; nexusCoreSetStatus("idle"); }
   };
-  try { rec.start(); } catch (e) { nexusCore.listening = false; nexusCoreSetStatus("idle"); }
+  try { rec.start(); } catch (e) {
+    if (e && e.name === "InvalidStateError") {
+      nexusCoreAddMsg("[!] Микрофон уже занят другим приложением. Закройте его и попробуйте снова.", "sys");
+    }
+    nexusCore.listening = false;
+    nexusCoreSetStatus("idle");
+  }
 }
 
 function nexusCoreGreet() {
@@ -1643,7 +1685,8 @@ function initNexusCore(containerId) {
   } else {
     nexusCoreUpdateAgeBtn();
     gate.querySelectorAll("button[data-age]").forEach(function (b) {
-      b.addEventListener("click", function () {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
         nexusCore.age = b.dataset.age;
         try { localStorage.setItem("nexus_core_age", nexusCore.age); } catch (e) {}
         gate.classList.add("hidden");
@@ -1654,13 +1697,15 @@ function initNexusCore(containerId) {
     });
   }
 
-  document.getElementById("ncAgeBtn").addEventListener("click", function () {
+  document.getElementById("ncAgeBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
     nexusCore.age = nexusCore.age === "safe" ? "18+" : "safe";
     try { localStorage.setItem("nexus_core_age", nexusCore.age); } catch (e) {}
     nexusCoreUpdateAgeBtn();
     nexusCoreAddMsg("🔐 Режим доступа переключён: " + (nexusCore.age === "safe" ? "До 18 лет 🛡️" : "18+ 🔞") + ".", "sys");
   });
-  document.getElementById("ncWhisperBtn").addEventListener("click", function () {
+  document.getElementById("ncWhisperBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
     var order = ["auto", "on", "off"];
     var idx = order.indexOf(nexusCore.whisperMode);
     nexusCore.whisperMode = order[(idx + 1) % order.length];
@@ -1668,28 +1713,37 @@ function initNexusCore(containerId) {
     nexusCoreSetStatus(nexusCore.whisperMode === "on" ? "whisper" : "idle");
     nexusCoreAddMsg("🤫 Режим шёпота: " + ({ auto: "АВТО (тихий голос и ночь)", on: "ВКЛ", off: "ВЫКЛ" })[nexusCore.whisperMode] + ".", "sys");
   });
-  document.getElementById("ncVoiceBtn").addEventListener("click", function () {
+  document.getElementById("ncVoiceBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
     nexusCore.voiceOn = !nexusCore.voiceOn;
     this.textContent = nexusCore.voiceOn ? "🔊 Голос: ВКЛ" : "🔊 Голос: ВЫКЛ";
     if (!nexusCore.voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
     nexusCoreAddMsg(nexusCore.voiceOn ? "🔊 Озвучка включена." : "🔇 Озвучка выключена — ответы только текстом.", "sys");
   });
-  document.getElementById("ncTestBtn").addEventListener("click", function () {
+  document.getElementById("ncTestBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
     nexusCoreAddMsg("🔔 Тест звука: проверка речевого модуля NEXUS CORE.", "sys");
     if (!nexusCore.voicesLoaded) nexusCorePickVoice();
     if (nexusCore.voice) nexusCoreAddMsg("🤖 Выбранный голос: " + nexusCore.voice.name + " (" + nexusCore.voice.lang + ").", "sys");
     else nexusCoreAddMsg("[!] Русский голос не найден в системе — проверка невозможна.", "sys");
     nexusCoreSpeak("Тест звука. NEXUS CORE, проверка речевого модуля. Слышимость отличная!");
   });
-  document.getElementById("ncMicBtn").addEventListener("click", nexusCoreStartListening);
-  document.getElementById("ncSendBtn").addEventListener("click", function () {
+  document.getElementById("ncMicBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
+    nexusCoreStartListening();
+  });
+  document.getElementById("ncSendBtn").addEventListener("click", function (e) {
+    e.stopPropagation();
     var input = document.getElementById("ncTextInput");
     var val = input.value.trim();
     if (!val) return;
     input.value = "";
     nexusCoreHandleQuestion(val, false);
   });
+  // Клики, тапы и ввод текста в поле НЕ должны закрывать модальное окно.
+  document.getElementById("ncTextInput").addEventListener("click", function (e) { e.stopPropagation(); });
   document.getElementById("ncTextInput").addEventListener("keydown", function (e) {
+    e.stopPropagation();
     if (e.key === "Enter") {
       e.preventDefault();
       var val = this.value.trim();
@@ -1699,7 +1753,7 @@ function initNexusCore(containerId) {
     }
   });
   document.querySelectorAll(".nc-chip").forEach(function (chip) {
-    chip.addEventListener("click", function () { nexusCoreHandleQuestion(chip.dataset.q, false); });
+    chip.addEventListener("click", function (e) { e.stopPropagation(); nexusCoreHandleQuestion(chip.dataset.q, false); });
   });
   setTimeout(function () {
     nexusCorePickVoice();
