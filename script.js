@@ -168,8 +168,8 @@ const projects = [
     version: "AI VOICE STATION • WEB & MOBILE",
     fileName: "NEXUS_CORE // веб-модуль",
     filePath: "#nexus-core",
-    shortDesc: "Голосовая ИИ-колонка прямо на сайте: живой эквалайзер, поиск ответов в интернете, шёпот-режим и фильтр 18+.",
-    fullDesc: "Интерактивная кибер-станция NEXUS CORE: принимает голосовой ввод (SpeechRecognition ru-RU), отвечает синтезированным русским голосом с учётом времени суток и шёпота, ищет ответы через Википедию, решает примеры, называет время, управляет снегом на витрине и знает все программы сайта и Escape from Tarkov. Возрастной фильтр 18+ / До 18 лет — всё работает в браузере на ПК и смартфоне, без ключей и регистрации.",
+    shortDesc: "Голосовая ИИ-колонка на сайте: системный голос Windows, погода Open-Meteo, каскад ИИ из трёх уровней, шёпот-режим.",
+    fullDesc: "Интерактивная кибер-станция NEXUS CORE v5.0: принимает голосовой ввод (SpeechRecognition ru-RU) и отвечает системным голосом Windows (SAPI5 — например, Microsoft Pavel) с мягкими кибер-сигналами Web Audio, без привязки utterance.voice к конкретному голосу. Каскад ответов из трёх уровней: локальные модули (время, дата, калькулятор, снег, анекдоты, факты, поздравления 2027, справка по сайту и Tarkov) → нейросеть Pollinations с таймаутом 3 секунды → Русская Википедия с подбором статьи по совпадениям и генератором рассуждений — живой ответ будет всегда. Погода любого города РФ и мира через Open-Meteo без ключей и VPN. Возрастной фильтр 18+ / До 18 лет, шёпот-режим, всё работает в браузере на ПК и смартфоне.",
     tags: ["AI Колонка", "Голос", "Поиск", "18+ Фильтр"],
     artworkKey: "nexusCoreArt",
     mediaType: "nexuscore",
@@ -1290,8 +1290,6 @@ var nexusCore = {
   age: null,
   whisperMode: "auto",
   voiceOn: true,
-  voice: null,
-  voicesLoaded: false,
   rec: null,
   listening: false,
   micStream: null,
@@ -1302,33 +1300,36 @@ var nexusCore = {
   ui: null
 };
 
-function nexusCorePickVoice() {
-  if (!window.speechSynthesis) return;
-  var all = window.speechSynthesis.getVoices();
-  if (!all || !all.length) return;
-  var ru = all.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; });
-  // ЖЕЛЕЗОБЕТОННЫЙ ЗАПРЕТ: десктопные Microsoft Irina и Microsoft Pavel в Windows
-  // (Chrome, Яндекс.Браузер) вызывают тишину / synthesis-failed. Оставляем только
-  // онлайн/нейро-голоса: Svetlana, Dmitry, Google, Natural, Online, Milena.
-  var good = ru.filter(function (v) {
-    var n = String(v.name || "").toLowerCase();
-    if (n.indexOf("irina") !== -1 || n.indexOf("pavel") !== -1) return false;
-    return /svetlana|dmitry|google|natural|online|milena/.test(n);
-  });
-  if (!good.length) { nexusCore.voice = null; nexusCore.voicesLoaded = true; return; }
-  var priority = ["svetlana", "dmitry", "milena", "google", "natural", "online"];
-  var chosen = null;
-  for (var p = 0; p < priority.length && !chosen; p++) {
-    for (var i = 0; i < good.length; i++) {
-      if (good[i].name.toLowerCase().indexOf(priority[p]) !== -1) { chosen = good[i]; break; }
+// Мягкий кибер-сигнал через Web Audio API: никаких внешних mp3, чистые осцилляторы.
+// "listen" — короткий восходящий блип при начале прослушивания микрофона,
+// "answer" — мягкий нисходящий блип перед ответом колонки.
+var nexusCoreBeepCtx = null;
+function nexusCoreBeep(mode) {
+  try {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!nexusCoreBeepCtx) nexusCoreBeepCtx = new Ctx();
+    var ac = nexusCoreBeepCtx;
+    if (ac.state === "suspended") { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); }
+    var t0 = ac.currentTime + 0.02;
+    var seq = mode === "answer" ? [523.25, 392] : [659.25, 987.77];
+    var dur = mode === "answer" ? 0.1 : 0.07;
+    var gap = 0.05;
+    for (var i = 0; i < seq.length; i++) {
+      var start = t0 + i * (dur + gap);
+      var osc = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(seq[i], start);
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.exponentialRampToValueAtTime(0.05, start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+      osc.connect(g);
+      g.connect(ac.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
     }
-  }
-  nexusCore.voice = chosen || good[0];
-  nexusCore.voicesLoaded = true;
-}
-if (window.speechSynthesis) {
-  nexusCorePickVoice();
-  window.speechSynthesis.onvoiceschanged = nexusCorePickVoice;
+  } catch (e) { /* сигнал не критичен */ }
 }
 
 function nexusCoreAutoWhisper() {
@@ -1354,21 +1355,22 @@ function nexusCoreSetStatus(status) {
 
 function nexusCoreSpeak(text) {
   if (!nexusCore.voiceOn) return;
-  nexusCorePickVoice();
   var clean = String(text).replace(/\[[^\]]*\]/g, "").replace(/[*_#`]/g, "").trim();
   if (!clean) return;
-  var parts = clean.match(/[^.!?…]+[.!?…]?/g) || [clean];
+  nexusCoreBeep("answer"); // мягкий кибер-сигнал перед ответом колонки
+  var parts = clean.match(/[^.!?…]+[.!?…]+(?=\s|$)|[^.!?…]+$/g) || [clean];
   var queue = parts.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 1; });
   if (!queue.length) return;
   var isWhisper = nexusCoreWhisperActive();
-  // Если движка speechSynthesis нет вовсе (смартфон) или не найден ни один живой
-  // онлайн/нейро-голос (Irina/Pavel запрещены) — мгновенно воспроизводим речь через
-  // new Audio() с бесплатным русским голосом Maxim (StreamElements), чанки до 180 символов.
-  if (!window.speechSynthesis || !nexusCore.voice) {
+  // СИСТЕМНЫЙ ГОЛОС БЕЗ ПРИВЯЗОК: utterance.voice НЕ назначается вообще.
+  // Windows сам подставляет голос по умолчанию (Microsoft Pavel, SAPI5) — именно
+  // так десктопный голос реально оживает. Резервный поток StreamElements остаётся
+  // только для устройств вовсе без движка синтеза и при сбоях движка.
+  if (!window.speechSynthesis) {
     nexusCoreSpeakAudio(queue, isWhisper);
     return;
   }
-  nexusCoreSpeakQueue(queue, isWhisper, nexusCore.voice, 0);
+  nexusCoreSpeakQueue(queue, isWhisper);
 }
 
 // Разбивает текст на фразы до maxLen символов по границам запятых, пробелов и точек
@@ -1432,80 +1434,63 @@ function nexusCoreSpeakAudio(queue, isWhisper) {
 }
 
 var nexusCoreSpeakToken = 0;
-function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
-  attempt = attempt || 0;
+// Озвучка очереди фраз системным голосом: фразы идут СТРОГО ПОСЛЕДОВАТЕЛЬНО
+// через utterance.onend, без speechSynthesis.cancel() между фразами. Голос
+// Windows не выбирается вручную — только utterance.lang = "ru-RU".
+function nexusCoreSpeakQueue(queue, whisper) {
   var token = ++nexusCoreSpeakToken;
-  window.speechSynthesis.cancel();
+  var synth = window.speechSynthesis;
+  try { synth.cancel(); } catch (e) {}
   nexusCoreSetStatus("speaking");
-  
-  // ВАЖНО для десктопного Chrome/Edge/Яндекс.Браузера: между cancel() и speak()
-  // обязательна пауза — без неё десктопный Chrome отменяет новую фразу!
-  setTimeout(function () {
-    if (token !== nexusCoreSpeakToken) return; // очередь отменена новой — выходим
-    // resume() вызываем ТОЛЬКО если движок реально на паузе: безусловный resume()
-    // в ряд версий Chrome ломает синтез (synthesis-failed).
-    try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
-    
-    // Лестница попыток:
-    //   attempt 0 — выбранный онлайн/нейро-голос через speechSynthesis
-    //   attempt 1 — мгновенный fallback через new Audio() (StreamElements, голос Maxim)
-    if (attempt === 1) {
-      nexusCoreSpeakAudio(queue, whisper);
+  var idx = 0;
+
+  function failFinal() {
+    if (token !== nexusCoreSpeakToken) return;
+    // Системный синтез не завёлся — мгновенный резервный поток (StreamElements, Maxim)
+    nexusCoreSpeakAudio(queue, whisper);
+  }
+
+  function speakNext() {
+    if (token !== nexusCoreSpeakToken) return;
+    if (!nexusCore.voiceOn) { nexusCoreSetStatus("idle"); return; }
+    if (idx >= queue.length) {
+      nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
       return;
     }
-    
-    // Attempt 0: используем speechSynthesis с lang="ru-RU"
-    var idx = 0;
-    function failFinal(reason) {
+    var sent = queue[idx++];
+    var u = new SpeechSynthesisUtterance(sent);
+    u.lang = "ru-RU";
+    u.rate = whisper ? 0.88 : 1.0;
+    u.volume = whisper ? 0.25 : 1.0;
+    var started = false;
+    // Watchdog: если фраза не стартовала за 4.5 секунды — движок завис, уходим в резерв
+    var watchdog = setTimeout(function () {
+      if (token !== nexusCoreSpeakToken || started) return;
+      failFinal();
+    }, 4500);
+    u.onstart = function () { started = true; clearTimeout(watchdog); };
+    u.onend = function () {
+      clearTimeout(watchdog);
       if (token !== nexusCoreSpeakToken) return;
-      // Не показываем красное сообщение об ошибке — сразу переключаемся на fallback
-      nexusCoreSpeakQueue(queue, whisper, null, 1);
-    }
-    
-    // Фразы говорим ПОСЛЕДОВАТЕЛЬНО (через onend), а не пачкой —
-    // параллельная постановка десятка utterance ломает десктопный Chrome.
-    function speakNext() {
+      speakNext();
+    };
+    u.onerror = function (err) {
+      clearTimeout(watchdog);
       if (token !== nexusCoreSpeakToken) return;
-      if (!nexusCore.voiceOn) { nexusCoreSetStatus("idle"); return; }
-      if (idx >= queue.length) {
-        nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
-        return;
-      }
-      
-      var sent = queue[idx++];
-      var u = new SpeechSynthesisUtterance(sent);
-      u.lang = "ru-RU"; // Только указываем язык, НЕ привязываемся к конкретным голосам Windows
-      u.volume = whisper ? 0.25 : 1;
-      u.rate = whisper ? 0.88 : 1;
-      
-      var started = false;
-      // Watchdog: если фраза не стартовала за 4 секунды — движок завис,
-      // переходим к fallback.
-      var watchdog = setTimeout(function () {
-        if (token !== nexusCoreSpeakToken || started) return;
-        try { u.cancel(); } catch (e) {}
-        failFinal("timeout");
-      }, 4000);
-      
-      u.onstart = function () { started = true; clearTimeout(watchdog); };
-      u.onend = function () {
-        clearTimeout(watchdog);
-        if (token !== nexusCoreSpeakToken) return;
-        speakNext();
-      };
-      u.onerror = function (err) {
-        clearTimeout(watchdog);
-        if (token !== nexusCoreSpeakToken) return; // ошибка отменённой очереди — игнор
-        var reason = err && err.error ? err.error : "unknown";
-        if (reason === "interrupted" || reason === "canceled") return;
-        // При любой ошибке synthesis-failed — сразу переключаемся на аудио-fallback
-        failFinal(reason);
-      };
-      
-      window.speechSynthesis.speak(u);
-    }
+      var reason = err && err.error ? err.error : "unknown";
+      if (reason === "interrupted" || reason === "canceled") return;
+      failFinal();
+    };
+    try { synth.speak(u); } catch (e) { failFinal(); }
+  }
+
+  // ВАЖНО для десктопного Chrome/Edge/Яндекс.Браузера: между cancel() и первой
+  // фразой обязательна пауза 50 мс — без неё движок отменяет новую фразу.
+  setTimeout(function () {
+    if (token !== nexusCoreSpeakToken) return;
+    try { if (synth.paused) synth.resume(); } catch (e) {}
     speakNext();
-  }, 60);
+  }, 50);
 }
 function nexusCoreAddMsg(text, who) {
   var log = document.getElementById("ncLog");
@@ -1539,6 +1524,122 @@ function nexusCoreMath(q) {
   return null;
 }
 
+// ===== УРОВЕНЬ 1 КАСКАДА: встроенный разговорный мозг NEXUS CORE =====
+// 18 коротких чистых анекдотов — безопасно для озвучки вслух
+var NEXUS_JOKES = [
+  "Программист ставит на ночь два стакана: полный — если захочет пить, и пустой — если не захочет.",
+  "Заходит бесконечный цикл в бар. Заходит бесконечный цикл в бар. Заходит бесконечный цикл в бар...",
+  "— Сколько программистов нужно, чтобы вкрутить лампочку? — Ни одного: это аппаратная проблема.",
+  "Оптимист видит стакан наполовину полным, пессимист — наполовину пустым, а тестировщик первым делом роняет стакан.",
+  "Кот прошёлся по клавиатуре и набрал рабочий код. Теперь кот старший разработчик, а я ношу ему корм на ревью.",
+  "— Как дела на работе? — Как в самолёте: всё летит, и никто точно не знает, чем это закончится.",
+  "— Доктор, у меня плохая память. — И давно это началось? — Что началось?",
+  "Купил умные часы с будильником. Теперь у меня два будильника: один звонит, а второй я ищу по всей квартире.",
+  "Встречаются два файла: один говорит — меня вчера сжали! А второй отвечает — а меня удалили, но я вернулся: у меня резервная копия.",
+  "— Что делает снеговик летом? — Переезжает в облачное хранилище и тает там в облаке.",
+  "Заходит инженер в лифт с искусственным интеллектом. Лифт спрашивает: на какой этаж? Инженер отвечает: на третий. Лифт: вы уверены? Я бы предложил пятый.",
+  "Учитель спрашивает: Вовочка, назови два местоимения. Вовочка отвечает: кто, я? Учитель: молодец, садись, пять!",
+  "— Почему компьютер никогда не голодный? — Потому что он всегда наедается байтами.",
+  "Сижу вечерами, никого не трогаю, примус починяю... Стоп: примус теперь называется смарт-колонка, и починяю я уже её.",
+  "— Ты почему такой уставший? — Обновлял систему. — И как? — Полтора часа грузится, зато теперь я умею ждать по-настоящему.",
+  "Самый честный прогноз погоды ведёт кот: сегодня будет лужа, завтра будет лужа, послезавтра он в ней искупается.",
+  "— Как называется разработчик, который закрыл все задачи и починил все баги? — Фантастический персонаж.",
+  "Тестировщик заходит в бар: заказывает одну кружку, ноль кружек, минус одну кружку и крокодила. Бармен уволился сам."
+];
+
+// 16 живых фактов для минутки эрудиции
+var NEXUS_FACTS = [
+  "Первый компьютерный баг был настоящим насекомым: в 1947 году в реле компьютера Марк-2 заполз мотылёк, и его вклеили в технический журнал с подписью баг.",
+  "Слово робот придумал чешский писатель Карел Чапек в 1920 году — от чешского робота, то есть тяжёлая работа.",
+  "Мозг человека потребляет около двадцати процентов всей энергии организма, хотя весит всего два процента от массы тела.",
+  "Мёд практически не портится: в египетских пирамидах находили горшочки с мёдом возрастом больше трёх тысяч лет, и он оставался съедобным.",
+  "Осьминог имеет три сердца, а кровь у него голубого цвета.",
+  "С точки зрения ботаники банан — это ягода, а вот земляника — нет.",
+  "Свет от Солнца добирается до Земли примерно за восемь минут.",
+  "В космосе нет звука: вакуум не передаёт звуковые волны, поэтому там абсолютная тишина.",
+  "Канал молнии разогревается примерно до тридцати тысяч градусов — это в пять раз горячее поверхности Солнца.",
+  "Первую компьютерную мышь Дуглас Энгельбарт собрал из дерева в шестидесятые годы, и внутри неё крутились два колёсика.",
+  "Императорские пингвины ныряют глубже пятисот метров и задерживают дыхание дольше двадцати минут.",
+  "У медуз нет мозга, сердца и костей, но они существуют больше пятисот миллионов лет — старше динозавров.",
+  "Сердце человека за сутки перекачивает около семи тысяч литров крови.",
+  "Ада Лавлейс написала первую в истории программу ещё в девятнадцатом веке — для аналитической машины Чарльза Бэббиджа.",
+  "Сатурн настолько лёгкий, что если бы нашлось гигантское ведро с водой, он бы в нём плавал.",
+  "Гром — это звук резко расширяющегося воздуха: молния разогревает его быстрее, чем он успевает расшириться."
+];
+
+// Новогодние поздравления 2027
+var NEXUS_NEWYEAR = [
+  "С наступающим 2027 годом! Пусть год будет быстрым, как оптоволокно, тёплым, как мандарины на батарее, и пусть все ваши проекты соберутся с первого раза!",
+  "Поздравляю с Новым 2027 годом! Загадывайте смелые цели: таймер до полуночи уже тикает, а гирлянда на сайте мигает в вашу честь!",
+  "С Новым 2027 годом! Пусть задержки будут только в приятных ожиданиях, баги — только новогодними, а дедлайны — волшебными, как эта ночь!",
+  "Ура, 2027-й! Желаю гладкого кода, надёжного железа, крепкого здоровья и побольше поводов для радости. NEXUS CORE на страже вашего настроения!",
+  "С праздником! Пусть в новом году каждый рейд заканчивается эвакуацией с полным рюкзаком, каждый деплой — зелёным экраном, а каждый день — улыбкой!"
+];
+
+function nexusCorePick(list) { return list[Math.floor(Math.random() * list.length)] || list[0]; }
+// Большой модуль живых ответов: бытовые, разговорные, философские,
+// компьютерные, отношенческие и праздничные темы — работает офлайн, всегда.
+var NEXUS_SMALLTALK = [
+  { re: /как дела|как ты|как жизнь|как настроение|как поживаешь|как оно у вас/, arr: [
+    "Отлично! Ядра прогреты, микрофон чуткий, настроение неоново-циановое. А у вас как дела?",
+    "Стабильно: снег на сайте идёт, таймер до 2027 тикает, запросы обрабатываются без задержек. Расскажите, как ваши дела?",
+    "Работаю как швейцарские часы с неоновой подсветкой. Надеюсь, у вас день идёт так же гладко!"
+  ]},
+  { re: /что делаешь|чем занят|что творишь|чем занимаешься|чем увлекаешься/, arr: [
+    "Слежу за витриной, гоняю эквалайзер и жду интересных вопросов. Чем займёмся?",
+    "Поддерживаю снег на сайте, считаю секунды до Нового года и тренирую каскад ИИ. Мне скучно не бывает!",
+    "Сканирую эфиры NEXUS // LAB и готовлюсь ответить на любой ваш вопрос. Предлагайте тему!"
+  ]},
+  { re: /кто тебя создал|кто твой создатель|кто тебя сделал|кто тебя написал|ты живая|ты настоящий/, arr: [
+    "Меня собрали в цифровой лаборатории NEXUS // LAB: чистый JavaScript, немного нейронного настроения и большая любовь к киберпанку.",
+    "Мой автор — разработчик витрины NEXUS // LAB. Каждый модуль, от колонки до мини-игры по Таркову, написан руками и проверен в бою."
+  ]},
+  { re: /здоровь|болит|болею|простуд|бессонниц|плохо сплю|зарядк|спорт|питани|витамин/, arr: [
+    "Главный совет лаборатории: сон семь-восемь часов, вода в течение дня и короткая разминка каждые полчаса за компьютером. Берегите себя!",
+    "Если что-то болит — дайте телу отдых и не тяните с врачом: я всего лишь колонка, а живой врач полезнее любой нейросети.",
+    "Мини-зарядка от NEXUS CORE: встаньте, потянитесь вверх, десять приседаний и две минуты глубокого дыхания. Мозг скажет спасибо!"
+  ]},
+  { re: /мотивац|вдохнов|не получается|опустил руки|нет сил|всё плохо|уныни|выгор/, arr: [
+    "Держитесь! Любой сложный этап — это просто длинный рейд: таймер тикает, а вы уже ближе к выходу, чем думаете. Маленький шаг сегодня решает больше, чем грандиозный план на понедельник.",
+    "Прогресс — это накопление: двадцать минут усилий каждый день дают больше, чем геройство раз в месяц. У вас всё получится — я верю в это всеми транзисторами!",
+    "Плохие дни — это загрузка обновлений: сейчас кажется, что всё зависло, а потом система работает лучше прежнего. Дыхание поглубже — и вперёд!"
+  ]},
+  { re: /программиров|python|питон|javascript|джаваскрипт|html|css|верстк|кодить|изучать код|разработчиком|баги в коде/, arr: [
+    "Мой рецепт изучения кода: один язык, один маленький проект и тридцать минут практики в день. Теория без практики испаряется, а руки запоминают навсегда!",
+    "Совет от лаборатории: читайте чужой код как чужие письма — сначала цель, потом детали. Открытые проекты учат быстрее сотни лекций.",
+    "Если код не работает — разделите его пополам и найдите половину, где ошибка. Классическая бинарная отладка ещё никого не подводила!"
+  ]},
+  { re: /компьютер|комп |ноутбук|видеокарт|процессор|оперативк|собрать пк|тормозит|лагает|перегрев/, arr: [
+    "По железу советы простые: чистка от пыли раз в полгода, свежие драйверы и контроль температур. Тормоза чаще лечатся порядком в системе, а не деньгами.",
+    "Если ПК тормозит: посмотрите автозагрузку, освободите двадцать процентов диска и добавьте памяти — самый честный апгрейд за свои деньги.",
+    "Для сборки ПК определите бюджет и главный сценарий: игры, монтаж или работа. Видеокарта и процессор решают всё, а на блоке питания экономить нельзя!"
+  ]},
+  { re: /отношени|влюб|любл|любим|девушк|парня|свидани|поссор|расстал|романт|свадьб|признаться/, arr: [
+    "В отношениях работает тот же принцип, что и в коде: ясные сообщения без багов. Говорите прямо, слушайте внимательно и не копите непонимание — оно, как техдолг, растёт с процентами.",
+    "Громкие слова мало весят, а маленькие регулярные заботы — очень много. Кофе без повода ценнее букета по расписанию.",
+    "После ссоры помогает простой алгоритм: пауза, вода, разговор, когда эмоции остынут. Выяснять отношения на пике буфера — плохая идея!"
+  ]},
+  { re: /смысл жизни|философ|счаст|зачем мы здесь|судьб|вселенной|что такое время/, arr: [
+    "Философский модуль отвечает: смысл не находят готовым — его собирают, как сборку ПК, из того, что дорого. Люди, дело и любопытство — три лучшие детали.",
+    "Счастье — это, похоже, не конечная точка, а баланс: интересная задача, близкие люди и немного неоновых огней в серый день.",
+    "Время — единственный невосполнимый ресурс: тратьте его на тех, кто дорог, и на то, что вас растит. Остальное — фоновая анимация."
+  ]},
+  { re: /скучно|развесел|чем заняться|посоветуй игру|чем себя занять/, arr: [
+    "Вариантов масса: запустите мини-игру Loot & Extract прямо на сайте или включите 3D-магистраль SYNTHWAVE и устройте ночной рейд над неоновой трассой!",
+    "Предлагаю челлендж: попросите меня рассказать факт, анекдот, включить снег и спросить погоду в случайном городе. Пять минут — и скука рассеется!",
+    "Давайте проверим мою память: спросите про Tarkov, погоду или попросите посчитать что-нибудь хитрое. Обожаю сложные вопросы!"
+  ]},
+  { re: /дай совет|посоветуй|что посоветуешь/, arr: [
+    "Совет лаборатории: делайте сложное в начале дня, пока мозг не занят чужими задачами. Вечер оставьте для удовольствия — честная сделка с собой.",
+    "Универсальный совет: записывайте идеи сразу. Даже я не помню ничего между сеансами, а записная книжка надёжнее любой памяти.",
+    "Лучший совет: доводите дела хотя бы до восьмидесяти процентов и отпускайте — перфекционизм консервирует проекты, а движение их оживляет."
+  ]},
+  { re: /^(пока|прощай|бай)(?=\s|$|[!.,?])|до свидания|до встречи/, arr: [
+    "До связи! Напомню о себе кибер-блипом, когда снова понадоблюсь.",
+    "Пока! Микрофон на посту, снег на дежурстве, я — на линии.",
+    "До встречи! Витрина NEXUS // LAB и я всегда онлайн."
+  ]}
+];
 function nexusCoreSyncAnswer(q) {
   var ql = q.toLowerCase();
   if (nexusCore.age === "safe" && NEXUS_SAFE_BLOCK.test(q)) {
@@ -1546,35 +1647,60 @@ function nexusCoreSyncAnswer(q) {
   }
   if (/(включ|запусти|давай).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(true);
   if (/(выключ|останов|убери|отключ).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(false);
-  if (/^(привет|здравству|хай|салют|добрый (день|вечер)|доброе утро)/.test(ql)) return "Привет! Я NEXUS CORE — голосовая ИИ-колонка витрины на базе нейросети. Спросите меня о чём угодно, о программах сайта, Escape from Tarkov, попросите посчитать пример или сообщу погоду!";
-  if (/(спасибо|благодар)/.test(ql)) return "Всегда пожалуйста! Обращайтесь ещё — я на связи.";
-  if (/(который час|сколько времени|текущее время|назови время|сколько сейчас)/.test(ql)) return "Сейчас " + new Date().toLocaleTimeString("ru-RU") + ".";
+  var h = new Date().getHours();
+  var dayPart = h >= 5 && h < 12 ? "Доброе утро" : h >= 12 && h < 18 ? "Добрый день" : h >= 18 && h < 23 ? "Добрый вечер" : "Доброй ночи";
+  if (/^(привет|здравству|хай|салют|доброе утро|добрый день|добрый вечер|доброй ночи)/.test(ql) || /^ку(?=\s|$)/.test(ql)) {
+    return dayPart + "! Я NEXUS CORE — голосовая ИИ-колонка витрины NEXUS // LAB. Спросите о чём угодно: погода любого города, время, калькулятор, анекдоты, факты, программы сайта или Escape from Tarkov!";
+  }
+  if (/(спасибо|благодар)/.test(ql)) return "Всегда пожалуйста! Обращайтесь ещё — я на связи круглосуточно.";
+  if (/(который час|сколько времени|текущее время|назови время|сколько сейчас)/.test(ql)) return "Сейчас ровно " + new Date().toLocaleTimeString("ru-RU") + ".";
   if (/(какое сегодня число|какая дата|сегодняшняя дата|день недели|какой сегодня день)/.test(ql)) return "Сегодня " + new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".";
   var math = nexusCoreMath(q);
   if (math) return math;
-  if (/(кто ты|что ты такое|расскажи о себе|представься)/.test(ql)) return "Я — NEXUS CORE, голосовая ИИ-колонка витрины NEXUS // LAB с полноценным нейросетевым движком. Умею включать снег, считать, называть время, рассказывать о программах сайта, сообщать погоду и свободно отвечать на любые вопросы.";
+  if (/(что ты умеешь|что умеешь|какие команды|список команд|справка|что ты можешь|помоги)/.test(ql)) {
+    return "Мои модули: погода любого города мира через Open-Meteo, точное время и дата, калькулятор, свежие новости, анекдоты и факты, управление снегом, справка по всем программам NEXUS // LAB и по Escape from Tarkov. Любые другие вопросы идут каскадом: нейросеть, затем Русская Википедия, затем мои собственные рассуждения. Ответ будет всегда!";
+  }
+  if (/(кто ты|что ты такое|расскажи о себе|представься)/.test(ql)) {
+    return "Я — NEXUS CORE, голосовая ИИ-колонка витрины NEXUS // LAB. Говорю системным голосом Windows, знаю погоду через Open-Meteo, считаю, называю время, включаю снег, травлю анекдоты и отвечаю на любые вопросы каскадом из трёх уровней.";
+  }
+  if (/(какие программы|какие утилиты|что есть на сайте|программы сайта|перечисли модули|что есть на витрине)/.test(ql)) {
+    return "На витрине NEXUS // LAB: DnsSiteChecker, ZapretLauncher, Windows Key Viewer, SoundHelper, TarkovQuests, TarkovCalc, мини-игра Loot & Extract и 3D-модули SYNTHWAVE и NEURAL MATRIX. Назовите любой — расскажу подробнее!";
+  }
   for (var i = 0; i < projects.length; i++) {
     var p = projects[i];
-    if (ql.indexOf(p.title.toLowerCase()) !== -1 || (p.title === "DnsSiteChecker" && /\bdns\b/.test(ql))) return p.title + ": " + p.shortDesc;
+    var hit = ql.indexOf(p.title.toLowerCase()) !== -1 ||
+      (p.title === "DnsSiteChecker" && /\bdns\b/.test(ql)) ||
+      p.tags.some(function (t) { return ql.indexOf(t.toLowerCase()) !== -1; });
+    if (hit) return p.title + ": " + p.shortDesc + " Файл " + p.fileName + " качается с Яндекс Диска.";
   }
-  if (/(тарков|tarkov|\beft\b|escape from tarkov)/.test(ql)) return "Escape from Tarkov — хардкорный militarный шутер. На витрине NEXUS // LAB есть TarkovQuests с трекером квестов, TarkovCalc с ценами барахолки и мини-игра Loot & Extract. Что именно вас интересует?";
+  if (/(тарков|tarkov|\beft\b|escape from tarkov)/.test(ql)) {
+    if (/(квест|задани|трекер)/.test(ql)) return "Для квестов есть TarkovQuests Portable — автономный гайд с 3D-картами и трекером заданий: отмечаете выполненное и видите прогресс после каждого патча. Раздел «Игры / Гайды».";
+    if (/(цен|барахолк|флей|флэй|калькулятор)/.test(ql)) return "Цены барахолки и торговцев считает TarkovCalc Portable: стоимость лота, цена за слот, избранное и трекер предметов. Тоже в разделе «Игры / Гайды».";
+    return "Escape from Tarkov — хардкорный тактический шутер про выживание в закрытом городе. На витрине NEXUS // LAB три модуля: TarkovQuests с трекером квестов, TarkovCalc с ценами барахолки и мини-игра Loot & Extract. Что интересует — квесты, цены или мини-игра?";
+  }
+  for (var s = 0; s < NEXUS_SMALLTALK.length; s++) {
+    if (NEXUS_SMALLTALK[s].re.test(ql)) return nexusCorePick(NEXUS_SMALLTALK[s].arr);
+  }
+  if (/(анекдот|шутк|пошути|рассмеши)/.test(ql)) return nexusCorePick(NEXUS_JOKES);
+  if (/(факт|интересн)/.test(ql)) return nexusCorePick(NEXUS_FACTS);
+  if (/(поздрав|новый год|новогод|ёлк|елк|мандари|оливье)/.test(ql)) return nexusCorePick(NEXUS_NEWYEAR);
   return null;
 }
-// === ПОГОДА (Open-Meteo: работает в РФ без ключей и понимает города с опечатками) ===
+// === ПОГОДА (Open-Meteo: работает в РФ без ключей, города РФ и всего мира) ===
 function nexusCoreDetectWeather(q) {
   var ql = String(q).toLowerCase().replace(/[?!.,;:]/g, " ");
-  if (!/(погод|температур|жарко|холодно|прогноз|дожд[ьём]|грозу|гроза|метел|пасмурн|туман|облачн)/.test(ql)) return null;
+  if (!/(погод|температур|жарко|холодно|прогноз|дожд[ьём]|грозу|гроза|метел|пасмурн|туман|облачн|ветер)/.test(ql)) return null;
   // Извлекаем город из фразы: «погода в Тамбове» → «тамбове»
-  var m = ql.match(/(?:в|на|около|возле|для)\s+([a-zа-яё\-]{2,20})/);
+  var m = ql.match(/(?:в|во|на|около|возле|для)\s+([a-zа-яё\-]{2,24})/);
   var city = m ? m[1] : "";
   // Без предлога — убираем слова-паразиты: «какая сейчас температура тамбов»
   if (!city) {
     var words = ql.split(/\s+/).filter(function (w) {
-      return w.length >= 2 && !/^(какая|какое|сейчас|погода|погоду|температура|температуру|в|на|городе|городу|завтра|сегодня|утром|вечером|ночью)$/.test(w);
+      return w.length >= 2 && !/^(какая|какой|какое|какова|как|сейчас|сегодня|прямо|теперь|будет|стала|стало|погода|погоду|температура|температуру|в|во|на|городе|городу|за|мне|там|тут|здесь|завтра|утром|вечером|ночью|пожалуйста)$/.test(w);
     });
     if (words.length) city = words[words.length - 1];
   }
-  var skip = { "окне": 1, "доме": 1, "улице": 1, "улицы": 1, "городе": 1, "городу": 1, "стране": 1, "крае": 1, "области": 1, "лесу": 1, "парке": 1, "небе": 1, "комнате": 1, "окно": 1, "завтра": 1, "сейчас": 1 };
+  var skip = { "окне": 1, "окном": 1, "доме": 1, "дворе": 1, "улице": 1, "улицы": 1, "городе": 1, "городу": 1, "стране": 1, "мире": 1, "миру": 1, "крае": 1, "области": 1, "лесу": 1, "парке": 1, "небе": 1, "комнате": 1, "здесь": 1, "меня": 1, "завтра": 1, "сейчас": 1 };
   if (skip[city]) return "";
   return city;
 }
@@ -1582,13 +1708,26 @@ function nexusCoreDetectWeather(q) {
 // Крупнейшие города РФ — спасение при сильных опечатках по первым буквам («мосв» → «москва»)
 var NEXUS_RU_CITIES = ["москва", "санкт-петербург", "новосибирск", "екатеринбург", "нижний новгород", "казань", "челябинск", "самара", "омск", "ростов-на-дону", "уфа", "красноярск", "пермь", "воронеж", "волгоград", "саратов", "краснодар", "тольятти", "ижевск", "барнаул", "ульяновск", "иркутск", "хабаровск", "владивосток", "ярославль", "томск", "оренбург", "кемерово", "новокузнецк", "рязань", "набережные челны", "подольск", "тула", "тверь", "сургут", "калининград", "чебоксары", "тамбов", "пенза", "липецк", "киров"];
 
-// Кандидаты города: сначала как есть, затем обрезаем окончания -ой / -е / -у
-// («тамбове» → «тамбов»), затем спасение по префиксу среди крупнейших городов.
+// Кандидаты города: сначала алиасы и нормальная форма («питере» → «санкт-петербург»),
+// затем как есть, затем обрезаем окончания -ой / -е / -у («тамбове» → «тамбов»),
+// затем спасение по префиксу среди крупнейших городов.
+var NEXUS_CITY_ALIASES = {
+  "москве": "москва", "москву": "москва", "москвы": "москва",
+  "питер": "санкт-петербург", "питере": "санкт-петербург", "питера": "санкт-петербург",
+  "спб": "санкт-петербург",
+  "санкт-петербурге": "санкт-петербург", "санкт-петербурга": "санкт-петербург",
+  "нижнем новгороде": "нижний новгород",
+  "ростове-на-дону": "ростов-на-дону",
+  "орле": "орёл", "орла": "орёл",
+  "твери": "тверь", "казани": "казань", "перми": "пермь", "тюмени": "тюмень"
+};
 function nexusCoreCityCandidates(city) {
   var list = [], seen = {};
   function add(v) { v = String(v || "").toLowerCase(); if (v.length >= 3 && !seen[v]) { seen[v] = 1; list.push(v); } }
+  var v0 = String(city || "").toLowerCase().trim();
+  if (NEXUS_CITY_ALIASES[v0]) add(NEXUS_CITY_ALIASES[v0]);
   add(city);
-  var v = String(city).toLowerCase();
+  var v = v0;
   for (var step = 0; step < 4 && v.length > 3; step++) {
     if (/ой$/.test(v)) v = v.slice(0, -2);
     else if (/[еу]$/.test(v)) v = v.slice(0, -1);
@@ -1701,8 +1840,8 @@ function nexusCoreWiki(question, cb) {
   // Страховка от зависания намертво
   setTimeout(function () { finish(null); }, 25000);
 
-  // Системная инструкция для ИИ (зависит от возрастного режима)
-  var systemPrompt = "Ты — умная голосовая ИИ-колонка NEXUS CORE. Отвечай на русском языке живо, дружелюбно и по делу (2-4 предложения), без markdown-символов (*, #, `), чтобы ответ легко читался вслух.";
+  // Системная инструкция для нейросети (учитывает возрастной фильтр 18+ / До 18 лет)
+  var systemPrompt = "Ты — умная голосовая ИИ-колонка NEXUS CORE. Отвечай на русском языке, живо, дружелюбно и по делу — строго 2-3 предложения, без markdown-символов (*, #, `), чтобы ответ легко читался вслух.";
   if (nexusCore.age === "safe") {
     systemPrompt += " Пользователю меньше 18 лет: категорически отказывайся обсуждать темы 18+, эротику, алкоголь, наркотики, насилие, казино и мат.";
   }
@@ -1722,10 +1861,11 @@ function nexusCoreWiki(question, cb) {
     return t;
   }
 
-  // ШАГ 1 каскада: pollinations.ai — GET-запрос работает стабильнее POST, таймаут 3.5 секунды
+  // УРОВЕНЬ 2 КАСКАДА: pollinations.ai — быстрый GET-запрос с коротким таймаутом
+  // 3 секунды (AbortController). Не уложился или недоступен в РФ → сразу УРОВЕНЬ 3.
   var promptUrl = "https://text.pollinations.ai/" + encodeURIComponent(systemPrompt + "\nВопрос: " + question);
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
-  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 3500);
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 3000);
   fetch(promptUrl, ctrl ? { signal: ctrl.signal } : undefined)
     .then(function (r) {
       clearTimeout(timer);
@@ -1734,38 +1874,93 @@ function nexusCoreWiki(question, cb) {
     })
     .then(function (raw) {
       var answer = parseAnswer(raw);
-      if (answer) {
-        // Очищаем от markdown-символов для озвучки
-        finish(answer.replace(/[*_#`]/g, "").replace(/\[[^\]]*\]/g, "").trim() || null);
-      } else {
-        nexusCoreWikiFallback(question, finish); // нейросеть ответила мусором — идём в Википедию
-      }
+      var cleaned = answer ? answer.replace(/[*_#`]/g, "").replace(/\[[^\]]*\]/g, "").trim() : "";
+      if (cleaned) { finish(cleaned); return; }
+      nexusCoreWikiFallback(question, finish); // нейросеть ответила мусором — идём в Википедию
     })
     .catch(function () {
       clearTimeout(timer);
-      // pollinations.ai недоступен — автоматически Википедия, без «не смог получить ответ»
+      // Нейросеть молчит или блокируется — УРОВЕНЬ 3: Русская Википедия + генератор рассуждений
       nexusCoreWikiFallback(question, finish);
     });
 }
 
-// ШАГ 2 каскада: API Русской Википедии — opensearch по первому результату
-// и краткое описание страницы (REST summary). Работает в РФ без VPN.
+// УРОВЕНЬ 3 КАСКАДА: умный поиск по Русской Википедии (opensearch, 6 кандидатов)
+// с подбором статьи по числу совпадений со словами вопроса. Работает в РФ без VPN.
 function nexusCoreWikiFallback(question, finish) {
-  var cleanQuery = String(question).replace(/[?!.,;:"«»()*]/g, " ").replace(/\s{2,}/g, " ").trim();
+  var cleanQuery = String(question).replace(/[?!.,;:\"«»()*]/g, " ").replace(/\s{2,}/g, " ").trim();
+  var stop = /^(что|такое|такая|такой|такие|расскажи|объясни|скажи|почему|зачем|когда|где|куда|какой|какая|какое|как|сколько|можно|может|нужно|очень|этот|эта|эти|пожалуйста|спасибо|мне|про|об|и|а|но|или|для|есть|быть|был|была)$/i;
   var words = cleanQuery.split(" ").filter(function (w) {
-    return w.length >= 4 && !/^(что|такое|такая|такой|расскажи|объясни|почему|когда|где|какой|какая|какое|можно|может|нужно|очень|этот|эта|пожалуйста|спасибо)$/i.test(w);
+    return w.length >= 3 && !stop.test(w) && !/^\d+$/.test(w);
   });
-  var search = (words.length >= 2 ? words.slice(0, 4).join(" ") : cleanQuery).slice(0, 80);
+  var search = (words.length >= 2 ? words.slice(0, 4).join(" ") : (words[0] || cleanQuery)).slice(0, 80);
   if (!search) { finish(null); return; }
-  nexusCoreFetchJson("https://ru.wikipedia.org/w/api.php?action=opensearch&search=" + encodeURIComponent(search) + "&limit=1&namespace=0&format=json&origin=*", 8000)
+  nexusCoreFetchJson("https://ru.wikipedia.org/w/api.php?action=opensearch&search=" + encodeURIComponent(search) + "&limit=6&namespace=0&format=json&origin=*", 8000)
     .then(function (d) {
-      var title = d && d[1] && d[1][0];
-      if (!title) { finish(null); return; }
-      return nexusCoreFetchJson("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title), 8000).then(function (s) {
+      var titles = (d && d[1]) || [];
+      var descs = (d && d[2]) || [];
+      if (!titles.length) { finish(null); return; }
+      var ql = cleanQuery.toLowerCase();
+      var qWords = ql.match(/[a-zа-яё0-9\-]{3,}/g) || [];
+      var qT = nexusCoreTranslit(cleanQuery);
+      // Случайные фильмы и сериалы подсовываем только если их реально спрашивали
+      var wantCinema = /(фильм|кино|сериал|мультфильм|сезон)/.test(ql);
+      var best = null, bestScore = -1;
+      for (var i = 0; i < titles.length; i++) {
+        var title = String(titles[i] || "");
+        var desc = String((descs && descs[i]) || "");
+        var tl = title.toLowerCase();
+        if (!wantCinema && /\((фильм|фильмов|сериал|мультфильм|мультсериал|телепередача|аниме|роман|книга|альбом|песня|группа)\)/.test(tl)) continue;
+        var score = 0;
+        for (var w = 0; w < qWords.length; w++) {
+          var qw = qWords[w];
+          if (qw.length < 3) continue;
+          if (tl.indexOf(qw) !== -1) score += 3;
+          else if (qw.length >= 5 && tl.indexOf(qw.slice(0, 5)) !== -1) score += 2;
+          else if (qw.length >= 4 && tl.indexOf(qw.slice(0, 4)) !== -1) score += 2;
+          if (desc.toLowerCase().indexOf(qw) !== -1) score += 1;
+        }
+        var tt = nexusCoreTranslit(title);
+        if (tt && tt.length >= 4 && qT.indexOf(tt) !== -1) score += 4;
+        score += Math.max(0, 5 - i) * 0.3; // лёгкий приоритет верхних результатов поиска
+        if (score > bestScore) { bestScore = score; best = title; }
+      }
+      if (!best) best = titles[0]; // всё отсеялось — берём как есть
+      return nexusCoreFetchJson("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(best), 8000).then(function (s) {
         finish(s && s.extract ? String(s.extract).trim() : null);
       });
     })
     .catch(function () { finish(null); });
+}
+
+// УРОВЕНЬ 3 (ФИНАЛ): генератор рассуждений NEXUS CORE — работает всегда,
+// даже если сеть полностью молчит. Никаких «не смог получить ответ».
+function nexusCoreReason(question) {
+  var ql = String(question || "").toLowerCase().replace(/[?!.,;:\"«»()]/g, " ").replace(/\s{2,}/g, " ").trim();
+  var stop = /^(что|такое|такая|такой|такие|расскажи|объясни|скажи|почему|зачем|когда|где|куда|какой|какая|какое|как|сколько|можно|может|нужно|очень|этот|эта|эти|пожалуйста|спасибо|мне|про|об|и|а|но|или|для|есть|быть|был|была)$/i;
+  var words = ql.split(" ").filter(function (w) { return w.length >= 3 && !stop.test(w); });
+  var topic = words.slice(0, 3).join(" ") || "ваш вопрос";
+  var open = nexusCorePick([
+    "Включаю автономный модуль рассуждений: сеть сейчас молчит, но мозг NEXUS CORE не пустой. ",
+    "Нейросеть и Википедия не ответили, поэтому включаю собственную логику — порассуждаем вместе. ",
+    "Отвечаю от себя, без подглядывания в сеть: работает логический модуль NEXUS CORE. "
+  ]);
+  if (/^(почему|отчего|зачем)/.test(ql)) {
+    return open + "По теме «" + topic + "» рассуждаю так: у любого события есть и прямая причина, и фон из мелких обстоятельств. Разложите вопрос на три слоя — что предшествовало, что изменилось и кто или что на это повлияло — и ответ обычно проявляется сам. Уточните детали, и в следующий раз я отвечу точнее!";
+  }
+  if (/^(как|что делать|можно ли|стоит ли)/.test(ql)) {
+    return open + "С темой «" + topic + "» поступаю как инженер: сначала цель, потом маленькие шаги. Разбейте задачу на этапы, начните с самого простого действия прямо сегодня и отмечайте каждый прогресс — большие дела всегда складываются из малых. Сформулируете вопрос конкретнее — помогу составить план!";
+  }
+  if (/^(кто|что)( такой| такая| такое| такие)/.test(ql) || /что такое/.test(ql)) {
+    return open + "Коротко про «" + topic + "»: у каждого названия есть своя история — авторы, время создания и след в мире. Точной справки под рукой сейчас нет, но рассуждать я умею: уточните область — наука, техника, игра, город или история, — и я разберу тему по фактам, которые знаю сам.";
+  }
+  if (/(лучше|выбрать|какой выбрать)/.test(ql)) {
+    return open + "По «" + topic + "» дам универсальный принцип: выбирайте то, что решает вашу задачу сегодня, а не гипотетическую завтра. Сравните два-три варианта по трём критериям — цена, надёжность и удовольствие от использования — и решение почти всегда становится очевидным.";
+  }
+  if (words.length === 1) {
+    return open + "Вы назвали слово «" + topic + "» — тема хорошая, но давайте развернём её вместе. Что интересует: история, устройство, советы или применение? Назовите пару уточнений — и я выдам структурированный разбор без всякого интернета!";
+  }
+  return open + "Тема «" + topic + "» для меня интересна. Почти в любом вопросе работают три уровня: факты, причинно-следственные связи и личный выбор. Опирайтесь на проверяемые факты, не бойтесь пробовать на практике и уточняйте детали — так приходят лучшие ответы. Переформулируете вопрос точнее — отвечу предметнее, а «" + topic + "» теперь у меня в фокусе!";
 }
 
 function nexusCoreShorten(text) {
@@ -1798,31 +1993,31 @@ function nexusCoreHandleQuestion(question, forceWhisper) {
     nexusCoreAddMsg("📰 Подтягиваю свежие новости...", "sys");
     nexusCoreNews(function (text) {
       nexusCoreSetStatus("idle");
-      nexusCoreReply(text || "Не смог подтянуть новости прямо сейчас. Задайте другой вопрос — нейросеть или Википедия ответят!", forceWhisper);
+      nexusCoreReply(text || "Лента новостей не отдала данные в эту секунду — спросите ещё раз через минуту, каскад ИИ уже разогрет!", forceWhisper);
     });
     return;
   }
-  // Вопросы о погоде — отдельный быстрый путь через Open-Meteo (не нейросеть!)
+  // Вопросы о погоде — отдельный быстрый путь через Open-Meteo (работает в РФ без ключей)
   var weatherQ = nexusCoreDetectWeather(q);
   if (weatherQ !== null) {
     if (!weatherQ) {
-      nexusCoreReply("Уточните город — спросите, например: «какая погода в Туле».", forceWhisper);
+      nexusCoreReply("Уточните город — спросите, например: «какая погода в Туле» или «какая погода в Москве».", forceWhisper);
       return;
     }
     nexusCoreSetStatus("searching");
     nexusCoreAddMsg("🌦️ Проверяю погоду: " + weatherQ + "...", "sys");
     nexusCoreWeather(weatherQ, function (text) {
       nexusCoreSetStatus("idle");
-      nexusCoreReply(text || "Не смог получить данные о погоде. Попробуйте иначе: «какая погода в Туле».", forceWhisper);
+      nexusCoreReply(text || "Погодный сервер не отдал данные прямо сейчас. Назовите город ещё раз — например: «какая погода в Туле», — и я попробую снова.", forceWhisper);
     });
     return;
   }
   nexusCoreSetStatus("searching");
-  nexusCoreAddMsg("🧠 Нейросеть думает...", "sys");
+  nexusCoreAddMsg("🧠 Каскад ИИ: нейросеть → Википедия → локальные рассуждения...", "sys");
   nexusCoreWiki(q, function (text) {
     nexusCoreSetStatus("idle");
     if (text) nexusCoreReply("🤖 " + nexusCoreShorten(text), forceWhisper);
-    else nexusCoreReply("Не смог получить ответ от нейросети. Попробуйте переформулировать вопрос или спросите о программах сайта — о них я знаю точно!", forceWhisper);
+    else nexusCoreReply(nexusCoreReason(q), forceWhisper); // финальный уровень: живой ответ всегда
   });
 }
 
@@ -1868,6 +2063,7 @@ function nexusCoreStartListening() {
   nexusCore.listening = true;
   nexusCoreSetStatus("listening");
   nexusCoreAddMsg("🎙️ Слушаю... говорите!", "sys");
+  nexusCoreBeep("listen"); // мягкий кибер-сигнал при начале прослушивания
   var rec = new SR();
   rec.lang = "ru-RU";
   rec.interimResults = true;
@@ -1920,13 +2116,18 @@ function nexusCoreStartListening() {
   rec.onend = function () {
     if (nexusCore.listening) { nexusCore.listening = false; nexusCoreSetStatus("idle"); }
   };
-  try { rec.start(); } catch (e) {
-    if (e && e.name === "InvalidStateError") {
-      nexusCoreAddMsg("[!] Микрофон уже занят другим приложением. Закройте его и попробуйте снова.", "sys");
+  // Стартуем распознавание через 400 мс: кибер-сигнал успевает прозвучать тихо
+  // и не попадает в микрофон, чтобы распознавание не приняло его за речь.
+  setTimeout(function () {
+    if (!nexusCore.listening) return;
+    try { rec.start(); } catch (e) {
+      if (e && e.name === "InvalidStateError") {
+        nexusCoreAddMsg("[!] Микрофон уже занят другим приложением. Закройте его и попробуйте снова.", "sys");
+      }
+      nexusCore.listening = false;
+      nexusCoreSetStatus("idle");
     }
-    nexusCore.listening = false;
-    nexusCoreSetStatus("idle");
-  }
+  }, 400);
 }
 
 function nexusCoreGreet() {
@@ -2065,10 +2266,7 @@ function initNexusCore(containerId) {
   });
   document.getElementById("ncTestBtn").addEventListener("click", function (e) {
     e.stopPropagation();
-    nexusCoreAddMsg("🔔 Тест звука: проверка речевого модуля NEXUS CORE.", "sys");
-    if (!nexusCore.voicesLoaded) nexusCorePickVoice();
-    if (nexusCore.voice) nexusCoreAddMsg("🤖 Выбранный голос: " + nexusCore.voice.name + " (" + nexusCore.voice.lang + ").", "sys");
-    else nexusCoreAddMsg("🤖 Живого онлайн/нейро-голоса в системе нет — озвучка пойдёт резервным потоком StreamElements (голос Maxim).", "sys");
+    nexusCoreAddMsg("🔔 Тест звука: проверяю системный голос Windows (SAPI5) и кибер-сигнал Web Audio.", "sys");
     nexusCoreSpeak("Тест звука. NEXUS CORE, проверка речевого модуля. Слышимость отличная!");
   });
   document.getElementById("ncMicBtn").addEventListener("click", function (e) {
@@ -2099,18 +2297,14 @@ function initNexusCore(containerId) {
     chip.addEventListener("click", function (e) { e.stopPropagation(); nexusCoreHandleQuestion(chip.dataset.q, false); });
   });
   setTimeout(function () {
-    nexusCorePickVoice();
     var synthOk = !!window.speechSynthesis;
-    var liveVoices = 0;
+    var sysVoices = 0;
     if (synthOk) {
-      liveVoices = window.speechSynthesis.getVoices().filter(function (v) {
-        var n = String(v.name || "").toLowerCase();
-        return v.lang && v.lang.toLowerCase().indexOf("ru") === 0 &&
-          n.indexOf("irina") === -1 && n.indexOf("pavel") === -1 &&
-          /svetlana|dmitry|google|natural|online|milena/.test(n);
+      sysVoices = window.speechSynthesis.getVoices().filter(function (v) {
+        return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1;
       }).length;
     }
-    nexusCoreAddMsg("⚙️ Сборка колонки v4.0 (голос Maxim + Open-Meteo + каскад ИИ) // Системный TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", живых онлайн/нейро-голосов: " + liveVoices + ". Если их нет или синтез сломан — речь мгновенно идёт резервным потоком StreamElements (голос Maxim): всё работает в России без VPN.", "sys");
+    nexusCoreAddMsg("⚙️ Сборка колонки v5.0: озвучка системным голосом Windows (SAPI5) — utterance.voice не назначается, Windows сам подставляет свой голос по умолчанию (например, Microsoft Pavel), фразы проигрываются последовательно через onend. Каскад ответов: локальные модули → нейросеть Pollinations (3 сек) → Русская Википедия → генератор рассуждений. Погода — Open-Meteo (РФ и мир, без ключей). Найдено русских системных голосов: " + sysVoices + ". Всё работает в России без VPN!", "sys");
   }, 300);
   var ncStation = box.querySelector(".nc-station");
   if (ncStation) {
