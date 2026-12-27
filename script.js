@@ -1355,41 +1355,61 @@ function nexusCoreSpeak(text) {
   nexusCoreSpeakQueue(queue, nexusCoreWhisperActive(), nexusCore.voice, 0);
 }
 
+var nexusCoreSpeakToken = 0;
 function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
+  var token = ++nexusCoreSpeakToken;
   window.speechSynthesis.cancel();
   nexusCoreSetStatus("speaking");
   // ВАЖНО для десктопного Chrome/Edge/Яндекс.Браузера: между cancel() и speak()
   // обязательна пауза — без неё десктопный Chrome отменяет новую фразу!
   setTimeout(function () {
+    if (token !== nexusCoreSpeakToken) return; // очередь отменена новой — выходим
     // Движок речи на ПК часто зависает на паузе — принудительно снимаем её.
     try { window.speechSynthesis.resume(); } catch (e) {}
     // Актуальный список голосов берём ПРЯМО ЗДЕСЬ (на момент запуска),
     // плюс дублирующая загрузка висит на onvoiceschanged (см. nexusCorePickVoice).
     var voices = window.speechSynthesis.getVoices() || [];
     var ruVoice = null;
-    if (attempt === 0 && voiceObj) {
-      ruVoice = voiceObj;
-    } else {
-      ruVoice = voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; }) || null;
+    if (attempt === 0) {
+      ruVoice = voiceObj || voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; }) || null;
     }
-    queue.forEach(function (sent, i) {
+    // attempt === 1: голос НЕ назначаем вообще — максимум совместимости,
+    // некоторые десктопные браузеры валятся с synthesis-failed на явном voice.
+    var idx = 0;
+    // Фразы говорим ПОСЛЕДОВАТЕЛЬНО (через onend), а не пачкой —
+    // параллельная постановка десятка utterance ломает десктопный Chrome.
+    function speakNext() {
+      if (token !== nexusCoreSpeakToken) return;
+      if (!nexusCore.voiceOn) { nexusCoreSetStatus("idle"); return; }
+      if (idx >= queue.length) {
+        nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
+        return;
+      }
+      var sent = queue[idx++];
       var u = new SpeechSynthesisUtterance(sent);
       u.lang = "ru-RU";
       u.volume = (whisper && attempt === 0) ? 0.25 : 1;
       u.rate = (whisper && attempt === 0) ? 0.88 : 1;
       if (ruVoice) u.voice = ruVoice;
-      u.onend = function () { if (i === queue.length - 1) nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); };
+      u.onend = function () {
+        if (token !== nexusCoreSpeakToken) return;
+        speakNext();
+      };
       u.onerror = function (err) {
+        if (token !== nexusCoreSpeakToken) return; // ошибка отменённой очереди — игнор
         var reason = err && err.error ? err.error : "unknown";
-        if (attempt < 1) {
-          nexusCoreSpeakQueue(queue, false, null, attempt + 1);
-        } else {
-          nexusCoreAddMsg("[!] Ошибка синтеза речи (" + reason + "). В этом браузере модуль озвучки может быть ограничен — откройте сайт в Chrome или Edge для гарантированной речи.", "sys");
-          nexusCoreSetStatus("idle");
+        if (reason === "interrupted" || reason === "canceled") return;
+        if (attempt === 0) {
+          // Повтор БЕЗ явного голоса — лечит synthesis-failed на ПК.
+          nexusCoreSpeakQueue(queue, false, null, 1);
+          return;
         }
+        nexusCoreAddMsg("[!] Ошибка синтеза речи (" + reason + "). В этом браузере модуль озвучки может быть ограничен — откройте сайт в Chrome или Edge для гарантированной речи.", "sys");
+        nexusCoreSetStatus("idle");
       };
       window.speechSynthesis.speak(u);
-    });
+    }
+    speakNext();
   }, 60);
 }
 function nexusCoreAddMsg(text, who) {
@@ -1431,6 +1451,8 @@ function nexusCoreSyncAnswer(q) {
   }
   if (/(включ|запусти|давай).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(true);
   if (/(выключ|останов|убери|отключ).{0,14}снег/.test(ql)) return nexusCoreToggleSnow(false);
+  if (/^(привет|здравству|хай|салют|добрый (день|вечер)|доброе утро)/.test(ql)) return "Привет! Я NEXUS CORE — голосовая колонка витрины. Спросите меня о программах сайта, Escape from Tarkov, попросите посчитать пример или найти справку в Википедии.";
+  if (/(спасибо|благодар)/.test(ql)) return "Всегда пожалуйста! Обращайтесь ещё — я на связи.";
   if (/(который час|сколько времени|текущее время|назови время|сколько сейчас)/.test(ql)) return "Сейчас " + new Date().toLocaleTimeString("ru-RU") + ".";
   if (/(какое сегодня число|какая дата|сегодняшняя дата|день недели|какой сегодня день)/.test(ql)) return "Сегодня " + new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".";
   var math = nexusCoreMath(q);
@@ -1443,15 +1465,61 @@ function nexusCoreSyncAnswer(q) {
   if (/(тарков|tarkov|\beft\b|escape from tarkov)/.test(ql)) return "Escape from Tarkov — хардкорный militarный шутер. На витрине NEXUS // LAB есть TarkovQuests с трекером квестов, TarkovCalc с ценами барахолки и мини-игра Loot & Extract. Что именно вас интересует?";
   return null;
 }
+// fetch с принудительным таймаутом: заблокированная Википедия не должна вешать поиск
+function nexusCoreFetchJson(url, ms) {
+  var ctrl = ("AbortController" in window) ? new AbortController() : null;
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 7000);
+  return fetch(url, ctrl ? { signal: ctrl.signal } : undefined).then(function (r) {
+    clearTimeout(timer);
+    if (!r.ok) throw new Error("http " + r.status);
+    return r.json();
+  }).catch(function (e) { clearTimeout(timer); throw e; });
+}
+
 function nexusCoreWiki(question, cb) {
-  var searchUrl = "https://ru.wikipedia.org/w/api.php?origin=*&action=query&list=search&srsearch=" + encodeURIComponent(question) + "&format=json&srlimit=1";
-  fetch(searchUrl).then(function (r) { return r.json(); }).then(function (data) {
-    var hit = data && data.query && data.query.search && data.query.search[0];
-    if (!hit) return cb(null);
-    return fetch("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title)).then(function (r2) { return r2.json(); }).then(function (sum) {
-      cb(sum && sum.extract ? sum.extract : null);
-    }).catch(function () { cb(null); });
-  }).catch(function () { cb(null); });
+  var done = false;
+  var finish = function (text) {
+    if (done) return;
+    done = true;
+    cb(text && String(text).trim() ? String(text).trim() : null);
+  };
+  // Страховка от зависания намертво
+  setTimeout(function () { finish(null); }, 20000);
+
+  // Источник 1: русская Википедия (в РФ может быть недоступна — таймаут 6 секунд на шаг)
+  var wikiSearch = nexusCoreFetchJson("https://ru.wikipedia.org/w/api.php?origin=*&action=query&list=search&srsearch=" + encodeURIComponent(question) + "&format=json&srlimit=1", 6000)
+    .then(function (data) {
+      var hit = data && data.query && data.query.search && data.query.search[0];
+      if (!hit) throw new Error("no hit");
+      return nexusCoreFetchJson("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title), 6000)
+        .then(function (sum) {
+          if (sum && sum.extract && sum.extract.trim()) return sum.extract;
+          // Резерв: экстракты через api.php (origin=* — гарантированный CORS)
+          return nexusCoreFetchJson("https://ru.wikipedia.org/w/api.php?origin=*&action=query&prop=extracts&exintro&explaintext&redirects=1&format=json&titles=" + encodeURIComponent(hit.title), 6000)
+            .then(function (d2) {
+              var pages = d2 && d2.query && d2.query.pages;
+              var first = pages && Object.keys(pages)[0];
+              var ext = first && pages[first] && pages[first].extract;
+              if (!ext || !ext.trim()) throw new Error("no extract");
+              return ext;
+            });
+        });
+    });
+
+  // Источник 2: мгновенные ответы DuckDuckGo — доступен в РФ, CORS: *
+  var ddgSearch = nexusCoreFetchJson("https://api.duckduckgo.com/?q=" + encodeURIComponent(question) + "&format=json&no_html=1&skip_disambig=1&kl=ru-ru", 7000)
+    .then(function (d) {
+      if (d && d.AbstractText && d.AbstractText.trim()) return d.AbstractText;
+      if (d && d.Answer && String(d.Answer).trim()) return String(d.Answer);
+      var rel = d && d.RelatedTopics && d.RelatedTopics[0];
+      if (rel && rel.Text && rel.Text.trim()) return rel.Text;
+      if (rel && rel.Topics && rel.Topics[0] && rel.Topics[0].Text) return rel.Topics[0].Text;
+      throw new Error("ddg empty");
+    });
+
+  wikiSearch.then(finish, function () {
+    ddgSearch.then(finish, function () { finish(null); });
+  });
 }
 
 function nexusCoreShorten(text) {
@@ -1481,8 +1549,9 @@ function nexusCoreHandleQuestion(question, forceWhisper) {
   nexusCoreSetStatus("searching");
   nexusCoreAddMsg("🌐 Ищу ответ в Википедии...", "sys");
   nexusCoreWiki(q, function (text) {
+    nexusCoreSetStatus("idle");
     if (text) nexusCoreReply("📚 " + nexusCoreShorten(text), forceWhisper);
-    else nexusCoreReply("К сожалению, не смог найти ответ в Википедии. Попробуйте переформулировать вопрос.", forceWhisper);
+    else nexusCoreReply("К сожалению, не нашёл ответа в Википедии. Попробуйте переформулировать вопрос или спросите о программах сайта — о них я знаю точно!", forceWhisper);
   });
 }
 
