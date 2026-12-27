@@ -541,6 +541,28 @@ body {
   padding-top: 8px;
 }
 
+.btn-card-play {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  background: linear-gradient(90deg, #00ff88, #00bd65);
+  color: #000;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 9px 12px;
+  transition: transform 0.2s ease, box-shadow 0.25s ease;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+.btn-card-play:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 16px rgba(0, 255, 136, 0.6);
+}
+
 .btn-card-download {
   flex: 1;
   display: inline-flex;

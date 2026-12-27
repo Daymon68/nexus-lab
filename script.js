@@ -303,20 +303,23 @@ const projects = [
     mediaUrl: ""
   },
   {
-    id: 8,
-    title: "TARKOV // Loot & Extract",
+    id: 11,
+    title: "Котик и самоцветы (Crystal Chase 3D)",
     category: "game",
     categoryLabel: "ИГРЫ / ГАЙДЫ",
-    version: "MINI-GAME • HTML5",
-    fileName: "Браузерная мини-игра",
-    filePath: "#tarkov-game",
-    shortDesc: "Тактическая мини-игра прямо на сайте: лутай схроны, выбивай LEDX и видеокарты и успей на выход до таймера!",
-    fullDesc: "Мини-игра по мотивам Escape from Tarkov: за 30 секунд обыскивайте тактические контейнеры, собирайте редкий лут (LEDX, GPU, Bitcoin), избегайте растяжек и нажмите ЭВАКУАЦИЯ до обнуления таймера, иначе весь лут сгорит!",
-    tags: ["Mini-Game", "EFT", "Loot Run", "Browser"],
-    artworkKey: "tarkovGameArt",
-    mediaType: "tarkovgame",
-    mediaUrl: ""
-  },
+    version: "3D MATCH-3 • 1000 РАУНДОВ",
+    fileName: "Kotik_i_Samocvety_3D.html",
+    filePath: "games/crystal-chase/index.html",
+    playUrl: "games/crystal-chase/index.html",
+    format: ".HTML",
+    shortDesc: "Приключенческая головоломка «три в ряд»: собирай объёмные 3D-самоцветы, активируй мега-комбо и помоги пушистому котику убежать от 25 уникальных монстров!",
+    fullDesc: "Приключенческая головоломка «три в ряд» в полном 3D. Собирай комбинации из объемных самоцветов, активируй мощные мега-комбо и помогай милому котику преодолевать препятствия, спасаясь от 25 уникальных монстров! Полная поддержка мобильных устройств и плавный геймплей.",
+    tags: ["3D Match-3", "Puzzle", "Adventure", "Mobile Friendly"],
+    mediaType: "image",
+    mediaUrl: "games/crystal-chase/cover_menu.png",
+    screenshots: ["games/crystal-chase/cover_menu.png", "games/crystal-chase/cover_gameplay.png"],
+    isNew: true
+  }
 ];
 const grid = document.getElementById("projectsGrid");
 const tabBtns = document.querySelectorAll(".tab-card");
@@ -392,19 +395,28 @@ function renderProjects(filter = "all", query = "") {
     const card = document.createElement("article");
     card.className = "project-card" + (project.isNew ? " card-new" : "");
     const tagsHtml = project.tags.map(t => '<span class="tag">#' + t + '</span>').join("");
+    
+    // Determine play button HTML
+    let playBtnHtml = "";
+    if (project.playUrl) {
+      playBtnHtml = '<a href="' + project.playUrl + '" target="_blank" rel="noopener" class="btn-card-play">▶ Играть онлайн</a>';
+    }
+
     card.innerHTML =
       '<div class="card-cover">' + getProjectVisualHtml(project) +
-      '<div class="card-cover-badges">' + (project.isNew ? '<span class="card-badge card-badge-new">🆕 NEW</span>' : '') + '<span class="card-badge">' + project.categoryLabel + '</span><span class="card-format">.ZIP</span></div></div>' +
+      '<div class="card-cover-badges">' + (project.isNew ? '<span class="card-badge card-badge-new">🆕 NEW</span>' : '') + '<span class="card-badge">' + project.categoryLabel + '</span><span class="card-format">' + (project.format || '.ZIP') + '</span></div></div>' +
       '<div class="card-body"><h3 class="card-title">' + project.title + '</h3>' +
       '<p class="card-desc">' + project.shortDesc + '</p>' +
       '<div class="card-tags">' + tagsHtml + '</div>' +
       '<div class="card-actions">' +
+      playBtnHtml +
       '<a href="' + directDownloadUrl(project.filePath) + '" target="_blank" rel="noopener" class="btn-card-download">⬇ СКАЧАТЬ</a>' +
       '<button type="button" class="btn-card-info" data-id="' + project.id + '">ОБЗОР</button>' +
       '</div></div>';
 
     card.addEventListener("mouseenter", () => updateHudStage(project, idx));
-    card.querySelector(".btn-card-info").addEventListener("click", () => openModal(project)); card.querySelector(".card-cover").addEventListener("click", () => openModal(project));
+    card.querySelector(".btn-card-info").addEventListener("click", () => openModal(project)); 
+    card.querySelector(".card-cover").addEventListener("click", () => openModal(project));
     grid.appendChild(card);
   });
 }
@@ -414,14 +426,18 @@ function openModal(project) {
   document.getElementById("modalTitle").textContent = project.title;
   document.getElementById("modalVersion").textContent = project.version;
   document.getElementById("modalFullDesc").textContent = project.fullDesc;
-  document.getElementById("modalFileName").textContent = (project.mediaType === "tarkovgame" || project.mediaType === "nexuscore") ? project.fileName : project.fileName + " (Яндекс Диск)";
+  document.getElementById("modalFileName").textContent = (project.mediaType === "tarkovgame" || project.mediaType === "nexuscore") ? project.fileName : (project.filePath.startsWith("http") ? project.fileName + " (Яндекс Диск)" : project.fileName);
 
   const dlLink = document.getElementById("modalDownloadLink");
   dlLink.href = directDownloadUrl(project.filePath);
   dlLink.removeAttribute("download");
   dlLink.target = "_blank";
   dlLink.rel = "noopener";
-  dlLink.textContent = "⬇ СКАЧАТЬ С ЯНДЕКС ДИСКА";
+  if (project.filePath.startsWith("http")) {
+    dlLink.textContent = "⬇ СКАЧАТЬ С ЯНДЕКС ДИСКА";
+  } else {
+    dlLink.textContent = "⬇ СКАЧАТЬ ФАЙЛ";
+  }
 
   document.getElementById("modalTags").innerHTML = project.tags.map(t => '<span class="tag">#' + t + '</span>').join("");
 
