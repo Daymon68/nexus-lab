@@ -191,7 +191,7 @@ const projects = [
     fileName: "NEXUS_CORE // веб-модуль",
     filePath: "#nexus-core",
     shortDesc: "Голосовая ИИ-колонка на сайте: системный голос Windows, погода Open-Meteo, каскад ИИ из трёх уровней, шёпот-режим.",
-    fullDesc: "Интерактивная кибер-станция NEXUS CORE v5.0: принимает голосовой ввод (SpeechRecognition ru-RU) и отвечает системным голосом Windows (SAPI5 — например, Microsoft Pavel) с мягкими кибер-сигналами Web Audio, без привязки utterance.voice к конкретному голосу. Каскад ответов из трёх уровней: локальные модули (время, дата, калькулятор, снег, анекдоты, факты, поздравления 2027, справка по сайту и Tarkov) → нейросеть Pollinations с таймаутом 3 секунды → Русская Википедия с подбором статьи по совпадениям и генератором рассуждений — живой ответ будет всегда. Погода любого города РФ и мира через Open-Meteo без ключей и VPN. Возрастной фильтр 18+ / До 18 лет, шёпот-режим, всё работает в браузере на ПК и смартфоне.",
+    fullDesc: "Интерактивная кибер-станция NEXUS CORE v5.0: принимает голосовой ввод (SpeechRecognition ru-RU) и печатает ответы в чате живой посимвольной анимацией с изумрудной пульсацией реакторного ядра. Системная озвучка Windows (SAPI5 — например, Microsoft Pavel) по умолчанию ВЫКЛЮЧЕНА — механический синтезатор не навязывается и включается одной кнопкой; мягкие кибер-сигналы Web Audio (микрофон и получение ответа ИИ) работают всегда. Каскад ответов из трёх уровней: локальные модули (время, дата, калькулятор, снег, анекдоты, факты, поздравления 2027, справка по сайту и Tarkov) → нейросеть Pollinations с таймаутом 3 секунды → Русская Википедия с подбором статьи по совпадениям и генератором рассуждений — живой ответ будет всегда. Погода любого города РФ и мира через Open-Meteo без ключей и VPN. Возрастной фильтр 18+ / До 18 лет, шёпот-режим, всё работает в браузере на ПК и смартфоне.",
     tags: ["AI Колонка", "Голос", "Поиск", "18+ Фильтр"],
     artworkKey: "nexusCoreArt",
     mediaType: "nexuscore",
@@ -1311,7 +1311,7 @@ grid.addEventListener("mousemove", function (e) {
 var nexusCore = {
   age: null,
   whisperMode: "auto",
-  voiceOn: true,
+  voiceOn: false, // тишина по умолчанию: механический синтезатор не навязывается, включается одной кнопкой
   rec: null,
   listening: false,
   micStream: null,
@@ -1379,7 +1379,8 @@ function nexusCoreSpeak(text) {
   if (!nexusCore.voiceOn) return;
   var clean = String(text).replace(/\[[^\]]*\]/g, "").replace(/[*_#`]/g, "").trim();
   if (!clean) return;
-  nexusCoreBeep("answer"); // мягкий кибер-сигнал перед ответом колонки
+  // Мягкий кибер-сигнал перед ответом теперь играет в nexusCoreReply — он звучит
+  // всегда, даже когда системная озвучка выключена (комфортный режим тишины).
   var parts = clean.match(/[^.!?…]+[.!?…]+(?=\s|$)|[^.!?…]+$/g) || [clean];
   var queue = parts.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 1; });
   if (!queue.length) return;
@@ -1418,11 +1419,12 @@ function nexusCoreSplitChunks(text, maxLen) {
 var nexusCoreFallbackAudio = null;
 function nexusCoreSpeakAudio(queue, isWhisper) {
   var token = ++nexusCoreSpeakToken;
+  nexusCoreSpeakingActive = true;
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
   nexusCoreSetStatus("speaking");
   var idx = 0;
   function stopped() { return token !== nexusCoreSpeakToken || !nexusCore.voiceOn; }
-  function doneStatus() { nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); }
+  function doneStatus() { nexusCoreSpeakingActive = false; nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); }
   function playClip(url, onEnded, onError) {
     var clip = new Audio(url);
     nexusCoreFallbackAudio = clip;
@@ -1461,6 +1463,7 @@ var nexusCoreSpeakToken = 0;
 // Windows не выбирается вручную — только utterance.lang = "ru-RU".
 function nexusCoreSpeakQueue(queue, whisper) {
   var token = ++nexusCoreSpeakToken;
+  nexusCoreSpeakingActive = true;
   var synth = window.speechSynthesis;
   try { synth.cancel(); } catch (e) {}
   nexusCoreSetStatus("speaking");
@@ -1474,8 +1477,9 @@ function nexusCoreSpeakQueue(queue, whisper) {
 
   function speakNext() {
     if (token !== nexusCoreSpeakToken) return;
-    if (!nexusCore.voiceOn) { nexusCoreSetStatus("idle"); return; }
+    if (!nexusCore.voiceOn) { nexusCoreSpeakingActive = false; nexusCoreSetStatus("idle"); return; }
     if (idx >= queue.length) {
+      nexusCoreSpeakingActive = false;
       nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
       return;
     }
@@ -1524,6 +1528,42 @@ function nexusCoreAddMsg(text, who) {
   log.scrollTop = log.scrollHeight;
   var mw = document.querySelector(".modal-window");
   if (mw) { var keepTop = mw.scrollTop; requestAnimationFrame(function () { mw.scrollTop = keepTop; }); }
+}
+
+// Живая посимвольная печать ответов колонки (~18 мс на символ).
+// На всё время печати реакторное ядро пульсирует изумрудом (#00ff88, режим "speaking").
+var nexusCoreTyping = 0;      // сколько ответов печатаются прямо сейчас
+var nexusCoreSpeakingActive = false; // звучит ли сейчас системная озвучка
+function nexusCoreAddMsgTyped(text, who, onDone) {
+  var log = document.getElementById("ncLog");
+  if (!log) { if (onDone) onDone(); return; }
+  var div = document.createElement("div");
+  div.className = "nc-msg nc-msg-" + who;
+  log.appendChild(div);
+  var mw = document.querySelector(".modal-window");
+  if (mw) { var keepTop = mw.scrollTop; requestAnimationFrame(function () { mw.scrollTop = keepTop; }); }
+  nexusCoreTyping++;
+  nexusCoreSetStatus("speaking"); // изумрудная пульсация реакторного ядра на всё время печати
+  var chars = String(text).split("");
+  var i = 0;
+  (function tick() {
+    if (!document.body.contains(div)) { // модальное окно закрыли — печать молча останавливается
+      nexusCoreTyping = Math.max(0, nexusCoreTyping - 1);
+      return;
+    }
+    if (i < chars.length) {
+      div.textContent += chars[i++];
+      log.scrollTop = log.scrollHeight;
+      if (i % 12 === 0) nexusCoreSetStatus("speaking"); // держим изумрудный режим даже при долгой печати
+      setTimeout(tick, 18);
+      return;
+    }
+    nexusCoreTyping = Math.max(0, nexusCoreTyping - 1);
+    if (nexusCoreTyping === 0 && !nexusCoreSpeakingActive) {
+      nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
+    }
+    if (onDone) onDone();
+  })();
 }
 var NEXUS_SAFE_BLOCK = /(18\+|порно|эротик|секс|алкогол|водк|виски|коньяк|пиво|вино|шнапс|вейп|сигарет|курени|наркото|меф|героин|кокаин|метадон|казино|букмекер|betting|ставка|рулетк|убийств|насили|расстрел|пушк|теракт|бля|сука|мудак|пизд|пошл|хуй|еба|дерьм|гандон)/i;
 
@@ -1999,7 +2039,8 @@ function nexusCoreShorten(text) {
 
 function nexusCoreReply(text, forceWhisper) {
   var w = !!forceWhisper || nexusCoreWhisperActive();
-  nexusCoreAddMsg("🤖 " + (w ? "[🤫 шёпотом] " : "") + text, "bot");
+  nexusCoreBeep("answer"); // мягкий двухтональный кибер-сигнал при получении ответа ИИ — звучит всегда, даже при выключенной озвучке
+  nexusCoreAddMsgTyped("🤖 " + (w ? "[🤫 шёпотом] " : "") + text, "bot"); // живая посимвольная печать + изумрудная пульсация ядра
   nexusCoreSpeak(text);
 }
 
@@ -2160,8 +2201,7 @@ function nexusCoreGreet() {
   else if (h >= 18 && h < 23) text = "Добрый вечер! NEXUS CORE на связи. Спросите что-нибудь голосом или текстом.";
   else { text = "Доброй ночи... Перехожу в тихий режим. NEXUS CORE на связи."; whisper = true; }
   if (whisper) { nexusCore.whisperMode = "on"; nexusCoreUpdateWhisperBtn(); }
-  nexusCoreAddMsg("🤖 " + (whisper ? "[🤫 шёпотом] " : "") + text, "bot");
-  nexusCoreSpeak(text);
+  nexusCoreReply(text, whisper); // приветствие тоже печатается посимвольно с кибер-сигналом
 }
 
 function nexusCoreUpdateAgeBtn() {
@@ -2190,7 +2230,7 @@ function initNexusCore(containerId) {
       '<div class="nc-topbar">' +
         '<button type="button" id="ncAgeBtn" class="nc-ctl"></button>' +
         '<button type="button" id="ncWhisperBtn" class="nc-ctl">🤫 Шёпот: АВТО</button>' +
-        '<button type="button" id="ncVoiceBtn" class="nc-ctl">🔊 Голос: ВКЛ</button>' +
+        '<button type="button" id="ncVoiceBtn" class="nc-ctl">🔇 Озвучка: ВЫКЛ</button>' +
         '<button type="button" id="ncTestBtn" class="nc-ctl">🔔 Тест звука</button>' +
       '</div>' +
       '<div class="nc-stage">' +
@@ -2289,7 +2329,7 @@ function initNexusCore(containerId) {
   document.getElementById("ncVoiceBtn").addEventListener("click", function (e) {
     e.stopPropagation();
     nexusCore.voiceOn = !nexusCore.voiceOn;
-    this.textContent = nexusCore.voiceOn ? "🔊 Голос: ВКЛ" : "🔊 Голос: ВЫКЛ";
+    this.textContent = nexusCore.voiceOn ? "🔊 Озвучка: ВКЛ" : "🔇 Озвучка: ВЫКЛ";
     if (!nexusCore.voiceOn) {
       if (window.speechSynthesis) window.speechSynthesis.cancel();
       if (nexusCoreFallbackAudio) { try { nexusCoreFallbackAudio.pause(); } catch (e) {} }
@@ -2299,6 +2339,7 @@ function initNexusCore(containerId) {
   document.getElementById("ncTestBtn").addEventListener("click", function (e) {
     e.stopPropagation();
     nexusCoreAddMsg("🔔 Тест звука: проверяю системный голос Windows (SAPI5) и кибер-сигнал Web Audio.", "sys");
+    nexusCoreBeep("answer"); // кибер-сигнал теста звучит даже при выключенной озвучке
     nexusCoreSpeak("Тест звука. NEXUS CORE, проверка речевого модуля. Слышимость отличная!");
   });
   document.getElementById("ncMicBtn").addEventListener("click", function (e) {
@@ -2337,6 +2378,8 @@ function initNexusCore(containerId) {
       }).length;
     }
     nexusCoreAddMsg("⚙️ Сборка колонки v5.0: озвучка системным голосом Windows (SAPI5) — utterance.voice не назначается, Windows сам подставляет свой голос по умолчанию (например, Microsoft Pavel), фразы проигрываются последовательно через onend. Каскад ответов: локальные модули → нейросеть Pollinations (3 сек) → Русская Википедия → генератор рассуждений. Погода — Open-Meteo (РФ и мир, без ключей). Найдено русских системных голосов: " + sysVoices + ". Всё работает в России без VPN!", "sys");
+    nexusCoreAddMsg("🔇 Озвучка по умолчанию выключена — комфортная тишина, ответы печатаются в чате посимвольно. Мягкие кибер-сигналы (микрофон и ответ ИИ) работают всегда, а механический синтезатор включается одной кнопкой «Озвучка».", "sys");
+    nexusCoreAddMsg("💡 Совет: для живого нейросетевого голоса откройте сайт в Microsoft Edge (голос Svetlana Online) и включите озвучку.", "sys");
   }, 300);
   var ncStation = box.querySelector(".nc-station");
   if (ncStation) {
