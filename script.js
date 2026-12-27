@@ -355,7 +355,7 @@ function updateHudStage(project, index) {
   hudTag.textContent = "ACTIVE MODULE // 0" + (index + 1) + " • " + project.categoryLabel + (project.isNew ? " • 🆕 NEW" : "");
   hudTitle.textContent = project.title;
   hudDesc.textContent = project.shortDesc;
-  hudDownloadBtn.href = project.filePath; if (project.mediaType === "3d") { hudDownloadBtn.removeAttribute("target"); hudDownloadBtn.onclick = function(e){ e.preventDefault(); window.downloadNexusWallpaper(); }; } else { hudDownloadBtn.onclick = null; }
+  hudDownloadBtn.href = directDownloadUrl(project.filePath); if (project.mediaType === "3d") { hudDownloadBtn.removeAttribute("target"); hudDownloadBtn.onclick = function(e){ e.preventDefault(); window.downloadNexusWallpaper(); }; } else { hudDownloadBtn.onclick = null; }
   hudDownloadBtn.removeAttribute("download");
   hudDownloadBtn.target = "_blank";
   hudDownloadBtn.rel = "noopener";
@@ -364,6 +364,16 @@ function updateHudStage(project, index) {
 }
 
 hudDetailsBtn.addEventListener("click", () => openModal(currentFeatured)); hudVisualFrame.addEventListener("click", () => openModal(currentFeatured));
+
+// Публичные ссылки Яндекс Диска превращаем в прямое скачивание (?download=1):
+// файл отдаётся сразу при клике, без кнопки «Скачать» на странице Диска.
+function directDownloadUrl(url) {
+  var u = String(url || "");
+  if (u.indexOf("https://disk.yandex.ru/") === 0 && u.indexOf("download=") === -1) {
+    return u + (u.indexOf("?") === -1 ? "?download=1" : "&download=1");
+  }
+  return u;
+}
 
 function renderProjects(filter = "all", query = "") {
   grid.innerHTML = "";
@@ -389,7 +399,7 @@ function renderProjects(filter = "all", query = "") {
       '<p class="card-desc">' + project.shortDesc + '</p>' +
       '<div class="card-tags">' + tagsHtml + '</div>' +
       '<div class="card-actions">' +
-      '<a href="' + project.filePath + '" target="_blank" rel="noopener" class="btn-card-download">⬇ СКАЧАТЬ</a>' +
+      '<a href="' + directDownloadUrl(project.filePath) + '" target="_blank" rel="noopener" class="btn-card-download">⬇ СКАЧАТЬ</a>' +
       '<button type="button" class="btn-card-info" data-id="' + project.id + '">ОБЗОР</button>' +
       '</div></div>';
 
@@ -407,7 +417,7 @@ function openModal(project) {
   document.getElementById("modalFileName").textContent = (project.mediaType === "tarkovgame" || project.mediaType === "nexuscore") ? project.fileName : project.fileName + " (Яндекс Диск)";
 
   const dlLink = document.getElementById("modalDownloadLink");
-  dlLink.href = project.filePath;
+  dlLink.href = directDownloadUrl(project.filePath);
   dlLink.removeAttribute("download");
   dlLink.target = "_blank";
   dlLink.rel = "noopener";
