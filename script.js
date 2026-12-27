@@ -1307,15 +1307,23 @@ function nexusCorePickVoice() {
   var all = window.speechSynthesis.getVoices();
   if (!all || !all.length) return;
   var ru = all.filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; });
-  if (!ru.length) { nexusCore.voice = null; nexusCore.voicesLoaded = true; return; }
-  var priority = ["Svetlana", "Microsoft", "Google", "Milena"];
+  // ЖЕЛЕЗОБЕТОННЫЙ ЗАПРЕТ: десктопные Microsoft Irina и Microsoft Pavel в Windows
+  // (Chrome, Яндекс.Браузер) вызывают тишину / synthesis-failed. Оставляем только
+  // онлайн/нейро-голоса: Svetlana, Dmitry, Google, Natural, Online, Milena.
+  var good = ru.filter(function (v) {
+    var n = String(v.name || "").toLowerCase();
+    if (n.indexOf("irina") !== -1 || n.indexOf("pavel") !== -1) return false;
+    return /svetlana|dmitry|google|natural|online|milena/.test(n);
+  });
+  if (!good.length) { nexusCore.voice = null; nexusCore.voicesLoaded = true; return; }
+  var priority = ["svetlana", "dmitry", "milena", "google", "natural", "online"];
   var chosen = null;
   for (var p = 0; p < priority.length && !chosen; p++) {
-    for (var i = 0; i < ru.length; i++) {
-      if (ru[i].name.indexOf(priority[p]) !== -1) { chosen = ru[i]; break; }
+    for (var i = 0; i < good.length; i++) {
+      if (good[i].name.toLowerCase().indexOf(priority[p]) !== -1) { chosen = good[i]; break; }
     }
   }
-  nexusCore.voice = chosen || ru[0];
+  nexusCore.voice = chosen || good[0];
   nexusCore.voicesLoaded = true;
 }
 if (window.speechSynthesis) {
@@ -1345,14 +1353,82 @@ function nexusCoreSetStatus(status) {
 }
 
 function nexusCoreSpeak(text) {
-  if (!window.speechSynthesis || !nexusCore.voiceOn) return;
+  if (!nexusCore.voiceOn) return;
   nexusCorePickVoice();
   var clean = String(text).replace(/\[[^\]]*\]/g, "").replace(/[*_#`]/g, "").trim();
   if (!clean) return;
   var parts = clean.match(/[^.!?…]+[.!?…]?/g) || [clean];
   var queue = parts.map(function (s) { return s.trim(); }).filter(function (s) { return s.length > 1; });
   if (!queue.length) return;
-  nexusCoreSpeakQueue(queue, nexusCoreWhisperActive(), nexusCore.voice, 0);
+  var isWhisper = nexusCoreWhisperActive();
+  // Если движка speechSynthesis нет вовсе (смартфон) или не найден ни один живой
+  // онлайн/нейро-голос (Irina/Pavel запрещены) — мгновенно воспроизводим речь через
+  // new Audio() с бесплатным русским голосом Maxim (StreamElements), чанки до 180 символов.
+  if (!window.speechSynthesis || !nexusCore.voice) {
+    nexusCoreSpeakAudio(queue, isWhisper);
+    return;
+  }
+  nexusCoreSpeakQueue(queue, isWhisper, nexusCore.voice, 0);
+}
+
+// Разбивает текст на фразы до maxLen символов по границам запятых, пробелов и точек
+function nexusCoreSplitChunks(text, maxLen) {
+  var out = [], rest = String(text);
+  while (rest.length > maxLen) {
+    var cut = -1;
+    for (var k = maxLen; k > 60 && cut === -1; k--) {
+      var ch = rest.charAt(k);
+      if (ch === "," || ch === " " || ch === "." || ch === "!" || ch === "?" || ch === "…") cut = k;
+    }
+    if (cut === -1) cut = maxLen;
+    out.push(rest.slice(0, cut));
+    rest = rest.slice(cut);
+  }
+  if (rest.trim()) out.push(rest);
+  return out.length ? out : [String(text)];
+}
+
+// ЖЕЛЕЗОБЕТОННЫЙ АУДИО-РЕЗЕРВ: бесплатный русский голос Maxim (StreamElements) через new Audio().
+// Работает на ПК и смартфонах в России без VPN. Если поток недоступен — каждая фраза
+// молча уходит на запасной поток Google Translate TTS; текст ответа всегда остаётся в чате.
+var nexusCoreFallbackAudio = null;
+function nexusCoreSpeakAudio(queue, isWhisper) {
+  var token = ++nexusCoreSpeakToken;
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  nexusCoreSetStatus("speaking");
+  var idx = 0;
+  function stopped() { return token !== nexusCoreSpeakToken || !nexusCore.voiceOn; }
+  function doneStatus() { nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle"); }
+  function playClip(url, onEnded, onError) {
+    var clip = new Audio(url);
+    nexusCoreFallbackAudio = clip;
+    clip.volume = isWhisper ? 0.25 : 1.0;
+    clip.onended = onEnded;
+    clip.onerror = onError;
+    var p = clip.play();
+    if (p && p.catch) p.catch(function () { /* autoplay заблокирован — текст уже в чате */ });
+  }
+  function playSubChunks(subChunks, i) {
+    if (stopped()) { doneStatus(); return; }
+    if (i >= subChunks.length) { playNextPhrase(); return; }
+    var chunk = subChunks[i];
+    // Основной поток — StreamElements (бесплатный русский голос Maxim)
+    playClip("https://api.streamelements.com/kappa/v2/speech?voice=Maxim&text=" + encodeURIComponent(chunk),
+      function () { playSubChunks(subChunks, i + 1); },
+      function () {
+        if (stopped()) { doneStatus(); return; }
+        // StreamElements недоступен — молча переключаем фразу на Google Translate TTS
+        playClip("https://translate.google.com/translate_tts?ie=UTF-8&tl=ru&client=tw-ob&q=" + encodeURIComponent(chunk),
+          function () { playSubChunks(subChunks, i + 1); },
+          function () { playSubChunks(subChunks, i + 1); });
+      });
+  }
+  function playNextPhrase() {
+    if (stopped()) { doneStatus(); return; }
+    if (idx >= queue.length) { doneStatus(); return; }
+    playSubChunks(nexusCoreSplitChunks(queue[idx++], 180), 0);
+  }
+  playNextPhrase();
 }
 
 var nexusCoreSpeakToken = 0;
@@ -1371,67 +1447,10 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
     try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
     
     // Лестница попыток:
-    //   attempt 0 — выбранный русский голос или ru-RU без конкретного голоса
-    //   attempt 1 — fallback на аудио-поток Google Translate TTS
+    //   attempt 0 — выбранный онлайн/нейро-голос через speechSynthesis
+    //   attempt 1 — мгновенный fallback через new Audio() (StreamElements, голос Maxim)
     if (attempt === 1) {
-      // ИСПОЛЬЗУЕМ РЕЗЕРВНЫЙ АУДИО-ПОТОК ЧЕРЕЗ GOOGLE TRANSLATE TTS
-      nexusCoreAudioFallback = new Audio();
-      nexusCoreAudioFallback.volume = whisper ? 0.25 : 1.0;
-      
-      var audioIdx = 0;
-      function playNextAudioChunk() {
-        if (token !== nexusCoreSpeakToken || !nexusCore.voiceOn) {
-          nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
-          return;
-        }
-        if (audioIdx >= queue.length) {
-          nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
-          return;
-        }
-        
-        var textChunk = queue[audioIdx++];
-        // Разбиваем слишком длинные фразы на части до 180 символов по границам предложений и запятых
-        var subChunks = [];
-        var rest = textChunk;
-        while (rest.length > 180) {
-          var cut = -1;
-          for (var k = 180; k > 60 && cut === -1; k--) {
-            var ch = rest.charAt(k);
-            if (ch === "," || ch === " " || ch === "." || ch === "!" || ch === "?" || ch === "…") cut = k;
-          }
-          if (cut === -1) cut = 180;
-          subChunks.push(rest.slice(0, cut));
-          rest = rest.slice(cut);
-        }
-        if (rest.trim()) subChunks.push(rest);
-        
-        function playSubChunk(i) {
-          if (token !== nexusCoreSpeakToken || !nexusCore.voiceOn) {
-            nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
-            return;
-          }
-          if (i >= subChunks.length) { playNextAudioChunk(); return; }
-          
-          // Google Translate TTS endpoint (бесплатный резервный поток озвучки)
-          var ttsUrl = "https://translate.google.com/translate_tts?ie=UTF-8&tl=ru&client=tw-ob&q=" + encodeURIComponent(subChunks[i]);
-          
-          var clip = new Audio(ttsUrl);
-          clip.volume = whisper ? 0.25 : 1;
-          clip.onended = function () { playSubChunk(i + 1); };
-          clip.onerror = function () {
-            // Если чанк не играет — пропускаем к следующему, не показывая ошибку
-            playSubChunk(i + 1);
-          };
-          clip.play().catch(function () {
-            // Autoplay заблокирован — молча пропускаем (текст уже в чате)
-            nexusCoreSetStatus(nexusCore.listening ? "listening" : "idle");
-          });
-        }
-        
-        playSubChunk(0);
-      }
-      
-      playNextAudioChunk();
+      nexusCoreSpeakAudio(queue, whisper);
       return;
     }
     
@@ -1541,25 +1560,100 @@ function nexusCoreSyncAnswer(q) {
   if (/(тарков|tarkov|\beft\b|escape from tarkov)/.test(ql)) return "Escape from Tarkov — хардкорный militarный шутер. На витрине NEXUS // LAB есть TarkovQuests с трекером квестов, TarkovCalc с ценами барахолки и мини-игра Loot & Extract. Что именно вас интересует?";
   return null;
 }
-// === ПОГОДА (wttr.in: доступен в РФ, CORS: *) ===
+// === ПОГОДА (Open-Meteo: работает в РФ без ключей и понимает города с опечатками) ===
 function nexusCoreDetectWeather(q) {
-  var ql = q.toLowerCase();
+  var ql = String(q).toLowerCase().replace(/[?!.,;:]/g, " ");
   if (!/(погод|температур|жарко|холодно|прогноз|дожд[ьём]|грозу|гроза|метел|пасмурн|туман|облачн)/.test(ql)) return null;
+  // Извлекаем город из фразы: «погода в Тамбове» → «тамбове»
   var m = ql.match(/(?:в|на|около|возле|для)\s+([a-zа-яё\-]{2,20})/);
-  if (!m) return "";
-  var skip = { "окне": 1, "доме": 1, "улице": 1, "городе": 1, "стране": 1, "крае": 1, "области": 1, "лесу": 1, "парке": 1, "небе": 1, "комнате": 1, "окно": 1 };
-  if (skip[m[1]]) return "";
-  return m[1];
+  var city = m ? m[1] : "";
+  // Без предлога — убираем слова-паразиты: «какая сейчас температура тамбов»
+  if (!city) {
+    var words = ql.split(/\s+/).filter(function (w) {
+      return w.length >= 2 && !/^(какая|какое|сейчас|погода|погоду|температура|температуру|в|на|городе|городу|завтра|сегодня|утром|вечером|ночью)$/.test(w);
+    });
+    if (words.length) city = words[words.length - 1];
+  }
+  var skip = { "окне": 1, "доме": 1, "улице": 1, "улицы": 1, "городе": 1, "городу": 1, "стране": 1, "крае": 1, "области": 1, "лесу": 1, "парке": 1, "небе": 1, "комнате": 1, "окно": 1, "завтра": 1, "сейчас": 1 };
+  if (skip[city]) return "";
+  return city;
 }
+
+// Крупнейшие города РФ — спасение при сильных опечатках по первым буквам («мосв» → «москва»)
+var NEXUS_RU_CITIES = ["москва", "санкт-петербург", "новосибирск", "екатеринбург", "нижний новгород", "казань", "челябинск", "самара", "омск", "ростов-на-дону", "уфа", "красноярск", "пермь", "воронеж", "волгоград", "саратов", "краснодар", "тольятти", "ижевск", "барнаул", "ульяновск", "иркутск", "хабаровск", "владивосток", "ярославль", "томск", "оренбург", "кемерово", "новокузнецк", "рязань", "набережные челны", "подольск", "тула", "тверь", "сургут", "калининград", "чебоксары", "тамбов", "пенза", "липецк", "киров"];
+
+// Кандидаты города: сначала как есть, затем обрезаем окончания -ой / -е / -у
+// («тамбове» → «тамбов»), затем спасение по префиксу среди крупнейших городов.
+function nexusCoreCityCandidates(city) {
+  var list = [], seen = {};
+  function add(v) { v = String(v || "").toLowerCase(); if (v.length >= 3 && !seen[v]) { seen[v] = 1; list.push(v); } }
+  add(city);
+  var v = String(city).toLowerCase();
+  for (var step = 0; step < 4 && v.length > 3; step++) {
+    if (/ой$/.test(v)) v = v.slice(0, -2);
+    else if (/[еу]$/.test(v)) v = v.slice(0, -1);
+    else if (v.length > 4) v = v.slice(0, -1);
+    else break;
+    add(v);
+  }
+  var stem = v.length >= 3 ? v.slice(0, 3) : "";
+  if (stem) {
+    for (var i = 0; i < NEXUS_RU_CITIES.length; i++) {
+      if (NEXUS_RU_CITIES[i].indexOf(stem) === 0) { add(NEXUS_RU_CITIES[i]); break; }
+    }
+  }
+  return list;
+}
+
+// Геопоиск Open-Meteo: перебираем кандидатов; приоритет — города России
+function nexusCoreGeoCity(city, cb) {
+  var candidates = nexusCoreCityCandidates(city);
+  var foreignFallback = null;
+  var i = 0;
+  function tryNext() {
+    if (i >= candidates.length) { cb(foreignFallback); return; }
+    var name = candidates[i++];
+    nexusCoreFetchJson("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(name) + "&count=10&language=ru&format=json", 9000).then(function (d) {
+      var res = (d && d.results) || [];
+      if (res.length) {
+        var ru = null;
+        for (var k = 0; k < res.length; k++) {
+          if (res[k].country_code === "RU" && (!ru || (res[k].population || 0) > (ru.population || 0))) ru = res[k];
+        }
+        if (ru) { cb(ru); return; }
+        if (!foreignFallback && res[0].latitude != null) foreignFallback = res[0];
+      }
+      tryNext();
+    }).catch(function () { tryNext(); });
+  }
+  tryNext();
+}
+
 function nexusCoreWeather(city, cb) {
-  nexusCoreFetchJson("https://wttr.in/" + encodeURIComponent(city) + "?format=j1&lang=ru", 9000).then(function (d) {
-    var c = d && d.current_condition && d.current_condition[0];
-    if (!c) throw new Error("no data");
-    var area = d.nearest_area && d.nearest_area[0] && d.nearest_area[0].areaName && d.nearest_area[0].areaName[0].value;
-    var desc = (c.lang_ru && c.lang_ru[0] && c.lang_ru[0].value) || (c.weatherDesc && c.weatherDesc[0] && c.weatherDesc[0].value) || "";
-    var text = "Погода" + (area ? " в " + area : "") + ": " + (desc ? desc.toLowerCase() + ", " : "") +
-      "температура " + c.temp_C + " градусов, ощущается как " + c.FeelsLikeC + ", влажность " + c.humidity + " процентов, ветер " + c.windspeedKmph + " километров в час.";
-    cb(text);
+  nexusCoreGeoCity(city, function (geo) {
+    if (!geo || geo.latitude == null || geo.longitude == null) { cb(null); return; }
+    nexusCoreFetchJson("https://api.open-meteo.com/v1/forecast?latitude=" + geo.latitude + "&longitude=" + geo.longitude + "&current_weather=true", 9000).then(function (d) {
+      var c = d && d.current_weather;
+      if (!c || typeof c.temperature !== "number") { cb(null); return; }
+      var text = "Погода в городе " + (geo.name || city) + ": температура " + Math.round(c.temperature) +
+        " градусов по Цельсию, скорость ветра " + Math.round(c.windspeed) + " километров в час.";
+      cb(text);
+    }).catch(function () { cb(null); });
+  });
+}
+
+// === НОВОСТИ (РИА Новости через бесплатный JSON-шлюз rss2json — работает в РФ) ===
+function nexusCoreNews(cb) {
+  var rssUrl = "https://ria.ru/export/rss2/archive/index.xml";
+  nexusCoreFetchJson("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssUrl), 9000).then(function (d) {
+    var items = (d && d.status === "ok" && d.items) ? d.items.slice(0, 3) : [];
+    var titles = [];
+    for (var i = 0; i < items.length; i++) {
+      var t = String(items[i].title || "").replace(/\s{2,}/g, " ").trim();
+      if (t) titles.push(t);
+    }
+    if (!titles.length) throw new Error("no items");
+    cb("Главные новости: " + titles.join(". ") + ".");
   }).catch(function () { cb(null); });
 }
 
@@ -1605,87 +1699,73 @@ function nexusCoreWiki(question, cb) {
     cb(text && String(text).trim() ? String(text).trim() : null);
   };
   // Страховка от зависания намертво
-  setTimeout(function () { finish(null); }, 20000);
+  setTimeout(function () { finish(null); }, 25000);
 
-  // === ПОЛНОЦЕННЫЙ НЕЙРОСЕТЕВОЙ ИИ-ДВИЖК ЧЕРЕЗ POLLINATIONS.AI ===
-  
-  // Определяем пользовательский API-ключ из localStorage (OpenRouter/OpenAI)
-  var userApiKey = null;
-  try { userApiKey = localStorage.getItem("nexus_core_api_key"); } catch (e) {}
-  
   // Системная инструкция для ИИ (зависит от возрастного режима)
   var systemPrompt = "Ты — умная голосовая ИИ-колонка NEXUS CORE. Отвечай на русском языке живо, дружелюбно и по делу (2-4 предложения), без markdown-символов (*, #, `), чтобы ответ легко читался вслух.";
-  
   if (nexusCore.age === "safe") {
     systemPrompt += " Пользователю меньше 18 лет: категорически отказывайся обсуждать темы 18+, эротику, алкоголь, наркотики, насилие, казино и мат.";
   }
-  
-  var requestBody = {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: question }
-    ],
-    model: "openai"
-  };
-  
-  var apiUrl = "https://text.pollinations.ai";
-  var fetchOptions = {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(requestBody)
-  };
-  
-  // Если пользователь ввёл свой ключ OpenRouter/OpenAI — используем его
-  if (userApiKey && userApiKey.trim()) {
-    apiUrl = "https://openrouter.ai/api/v1/chat/completions";
-    fetchOptions.headers["Authorization"] = "Bearer " + userApiKey.trim();
-    fetchOptions.body = JSON.stringify({
-      messages: requestBody.messages,
-      model: "openai/gpt-3.5-turbo"
-    });
+
+  // Извлечение ответа: pollinations отдаёт чистый текст или JSON формата OpenAI
+  function parseAnswer(raw) {
+    if (typeof raw !== "string" || !raw.trim()) return null;
+    try {
+      var data = JSON.parse(raw);
+      if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
+        return String(data.choices[0].message.content).trim();
+      }
+      if (data && data.message && data.message.content) return String(data.message.content).trim();
+    } catch (e) { /* не JSON — используем сырой текст */ }
+    var t = raw.trim();
+    if (/^(error|unauthorized|forbidden|too many requests)/i.test(t) && t.length < 200) return null;
+    return t;
   }
-  
-  // Отправляем запрос к нейросети с таймаутом 15 секунд
+
+  // ШАГ 1 каскада: pollinations.ai — GET-запрос работает стабильнее POST, таймаут 3.5 секунды
+  var promptUrl = "https://text.pollinations.ai/" + encodeURIComponent(systemPrompt + "\nВопрос: " + question);
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
-  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
-  
-  fetch(apiUrl, ctrl ? Object.assign({}, fetchOptions, { signal: ctrl.signal }) : fetchOptions)
+  var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 3500);
+  fetch(promptUrl, ctrl ? { signal: ctrl.signal } : undefined)
     .then(function (r) {
       clearTimeout(timer);
       if (!r.ok) throw new Error("http " + r.status);
-      // Шлюз может вернуть и чистый текст, и JSON-ответ формата OpenAI
       return r.text();
     })
     .then(function (raw) {
-      var answer = null;
-      if (typeof raw !== "string" || !raw.trim()) { finish(null); return; }
-      
-      // Пытаемся распарсить JSON (формат OpenAI), иначе используем сырой текст
-      try {
-        var data = JSON.parse(raw);
-        if (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) {
-          answer = String(data.choices[0].message.content).trim();
-        } else if (data && data.message && data.message.content) {
-          answer = String(data.message.content).trim();
-        }
-      } catch (e) {
-        answer = raw.trim(); // pollinations отдаёт готовый текст напрямую
-      }
-      
+      var answer = parseAnswer(raw);
       if (answer) {
         // Очищаем от markdown-символов для озвучки
-        answer = answer.replace(/[*_#`]/g, "").replace(/\[[^\]]*\]/g, "").trim();
-        finish(answer);
+        finish(answer.replace(/[*_#`]/g, "").replace(/\[[^\]]*\]/g, "").trim() || null);
       } else {
-        finish(null);
+        nexusCoreWikiFallback(question, finish); // нейросеть ответила мусором — идём в Википедию
       }
     })
-    .catch(function (e) {
+    .catch(function () {
       clearTimeout(timer);
-      finish(null);
+      // pollinations.ai недоступен — автоматически Википедия, без «не смог получить ответ»
+      nexusCoreWikiFallback(question, finish);
     });
+}
+
+// ШАГ 2 каскада: API Русской Википедии — opensearch по первому результату
+// и краткое описание страницы (REST summary). Работает в РФ без VPN.
+function nexusCoreWikiFallback(question, finish) {
+  var cleanQuery = String(question).replace(/[?!.,;:"«»()*]/g, " ").replace(/\s{2,}/g, " ").trim();
+  var words = cleanQuery.split(" ").filter(function (w) {
+    return w.length >= 4 && !/^(что|такое|такая|такой|расскажи|объясни|почему|когда|где|какой|какая|какое|можно|может|нужно|очень|этот|эта|пожалуйста|спасибо)$/i.test(w);
+  });
+  var search = (words.length >= 2 ? words.slice(0, 4).join(" ") : cleanQuery).slice(0, 80);
+  if (!search) { finish(null); return; }
+  nexusCoreFetchJson("https://ru.wikipedia.org/w/api.php?action=opensearch&search=" + encodeURIComponent(search) + "&limit=1&namespace=0&format=json&origin=*", 8000)
+    .then(function (d) {
+      var title = d && d[1] && d[1][0];
+      if (!title) { finish(null); return; }
+      return nexusCoreFetchJson("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title), 8000).then(function (s) {
+        finish(s && s.extract ? String(s.extract).trim() : null);
+      });
+    })
+    .catch(function () { finish(null); });
 }
 
 function nexusCoreShorten(text) {
@@ -1712,7 +1792,17 @@ function nexusCoreHandleQuestion(question, forceWhisper) {
   nexusCoreAddMsg("👤 " + q, "user");
   var answer = nexusCoreSyncAnswer(q);
   if (answer) { nexusCoreReply(answer, forceWhisper); return; }
-  // Вопросы о погоде — отдельный быстрый путь через wttr.in (не Википедия!)
+  // Новости — 3 свежих заголовка РИА через бесплатный JSON-шлюз rss2json (работает в РФ)
+  if (/(новост|что нового)/.test(q.toLowerCase())) {
+    nexusCoreSetStatus("searching");
+    nexusCoreAddMsg("📰 Подтягиваю свежие новости...", "sys");
+    nexusCoreNews(function (text) {
+      nexusCoreSetStatus("idle");
+      nexusCoreReply(text || "Не смог подтянуть новости прямо сейчас. Задайте другой вопрос — нейросеть или Википедия ответят!", forceWhisper);
+    });
+    return;
+  }
+  // Вопросы о погоде — отдельный быстрый путь через Open-Meteo (не нейросеть!)
   var weatherQ = nexusCoreDetectWeather(q);
   if (weatherQ !== null) {
     if (!weatherQ) {
@@ -1967,7 +2057,10 @@ function initNexusCore(containerId) {
     e.stopPropagation();
     nexusCore.voiceOn = !nexusCore.voiceOn;
     this.textContent = nexusCore.voiceOn ? "🔊 Голос: ВКЛ" : "🔊 Голос: ВЫКЛ";
-    if (!nexusCore.voiceOn && window.speechSynthesis) window.speechSynthesis.cancel();
+    if (!nexusCore.voiceOn) {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      if (nexusCoreFallbackAudio) { try { nexusCoreFallbackAudio.pause(); } catch (e) {} }
+    }
     nexusCoreAddMsg(nexusCore.voiceOn ? "🔊 Озвучка включена." : "🔇 Озвучка выключена — ответы только текстом.", "sys");
   });
   document.getElementById("ncTestBtn").addEventListener("click", function (e) {
@@ -1975,7 +2068,7 @@ function initNexusCore(containerId) {
     nexusCoreAddMsg("🔔 Тест звука: проверка речевого модуля NEXUS CORE.", "sys");
     if (!nexusCore.voicesLoaded) nexusCorePickVoice();
     if (nexusCore.voice) nexusCoreAddMsg("🤖 Выбранный голос: " + nexusCore.voice.name + " (" + nexusCore.voice.lang + ").", "sys");
-    else nexusCoreAddMsg("[!] Русский голос не найден в системе — проверка невозможна.", "sys");
+    else nexusCoreAddMsg("🤖 Живого онлайн/нейро-голоса в системе нет — озвучка пойдёт резервным потоком StreamElements (голос Maxim).", "sys");
     nexusCoreSpeak("Тест звука. NEXUS CORE, проверка речевого модуля. Слышимость отличная!");
   });
   document.getElementById("ncMicBtn").addEventListener("click", function (e) {
@@ -2008,9 +2101,16 @@ function initNexusCore(containerId) {
   setTimeout(function () {
     nexusCorePickVoice();
     var synthOk = !!window.speechSynthesis;
-    var ruCount = 0;
-    if (synthOk) { ruCount = window.speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") === 0; }).length; }
-    nexusCoreAddMsg("⚙️ Сборка колонки v3.0 (нейросеть + резервный TTS-поток) // TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", русских голосов: " + ruCount + ". При сбое системного синтеза автоматически включается резервная онлайн-озвучка.", "sys");
+    var liveVoices = 0;
+    if (synthOk) {
+      liveVoices = window.speechSynthesis.getVoices().filter(function (v) {
+        var n = String(v.name || "").toLowerCase();
+        return v.lang && v.lang.toLowerCase().indexOf("ru") === 0 &&
+          n.indexOf("irina") === -1 && n.indexOf("pavel") === -1 &&
+          /svetlana|dmitry|google|natural|online|milena/.test(n);
+      }).length;
+    }
+    nexusCoreAddMsg("⚙️ Сборка колонки v4.0 (голос Maxim + Open-Meteo + каскад ИИ) // Системный TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", живых онлайн/нейро-голосов: " + liveVoices + ". Если их нет или синтез сломан — речь мгновенно идёт резервным потоком StreamElements (голос Maxim): всё работает в России без VPN.", "sys");
   }, 300);
   var ncStation = box.querySelector(".nc-station");
   if (ncStation) {
