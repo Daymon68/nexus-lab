@@ -130,16 +130,38 @@ const cyberArtworks = {
 cyberArtworks.nexusCoreArt = [
   '<svg viewBox="0 0 600 320" xmlns="http://www.w3.org/2000/svg">',
   '<rect width="600" height="320" fill="#05070e"/>',
-  '<defs><linearGradient id="ncArtBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16213a"/><stop offset="100%" stop-color="#0b1220"/></linearGradient><pattern id="ncArtPerf" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2" fill="#05070e"/></pattern></defs>',
-  '<path d="M240 70 L240 250 A60 14 0 0 0 360 250 L360 70" fill="url(#ncArtBody)" stroke="#1e293b" stroke-width="2"/>',
-  '<path d="M240 70 L240 250 A60 14 0 0 0 360 250 L360 70" fill="url(#ncArtPerf)" opacity="0.85"/>',
-  '<ellipse cx="300" cy="70" rx="60" ry="13" fill="#0d1322" stroke="#1e293b" stroke-width="2"/>',
-  '<ellipse cx="300" cy="70" rx="50" ry="10" fill="none" stroke="#00f3ff" stroke-width="3" opacity="0.95"/>',
-  '<ellipse cx="300" cy="70" rx="50" ry="10" fill="none" stroke="#ff007f" stroke-width="1" opacity="0.6"/>',
-  '<rect x="252" y="120" width="96" height="4" rx="2" fill="#ff007f" opacity="0.8"/>',
-  '<rect x="252" y="132" width="70" height="4" rx="2" fill="#00f3ff" opacity="0.6"/>',
-  '<g fill="#00ff88" opacity="0.8"><rect x="262" y="200" width="6" height="18"/><rect x="274" y="192" width="6" height="26"/><rect x="286" y="204" width="6" height="14"/><rect x="298" y="188" width="6" height="30"/><rect x="310" y="198" width="6" height="20"/><rect x="322" y="206" width="6" height="12"/><rect x="334" y="194" width="6" height="24"/></g>',
-  '<text x="24" y="295" fill="#00f3ff" font-family="monospace" font-size="13" font-weight="bold">NEXUS_CORE // AI VOICE STATION</text>',
+  '<defs>',
+  '<radialGradient id="ncArtCore" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff"/><stop offset="30%" stop-color="#00f3ff"/><stop offset="62%" stop-color="#ff007f"/><stop offset="100%" stop-color="#ff007f" stop-opacity="0"/></radialGradient>',
+  '<radialGradient id="ncArtHalo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#00f3ff" stop-opacity="0.32"/><stop offset="55%" stop-color="#ff007f" stop-opacity="0.13"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0"/></radialGradient>',
+  '<linearGradient id="ncArtBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#00f3ff" stop-opacity="0.5"/><stop offset="100%" stop-color="#00f3ff" stop-opacity="0"/></linearGradient>',
+  '<linearGradient id="ncArtEq" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#00f3ff"/><stop offset="100%" stop-color="#ff007f"/></linearGradient>',
+  '<pattern id="ncArtGrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0 L0 0 0 30" fill="none" stroke="#00f3ff" stroke-opacity="0.09" stroke-width="1"/></pattern>',
+  '</defs>',
+  '<rect width="600" height="320" fill="url(#ncArtGrid)"/>',
+  '<g fill="#e6f1ff"><circle cx="70" cy="60" r="1.4" opacity="0.7"/><circle cx="150" cy="34" r="1" opacity="0.5"/><circle cx="480" cy="52" r="1.3" opacity="0.6"/><circle cx="545" cy="120" r="1" opacity="0.45"/><circle cx="90" cy="220" r="1.1" opacity="0.5"/><circle cx="520" cy="238" r="1.2" opacity="0.55"/><circle cx="360" cy="30" r="1" opacity="0.5"/><circle cx="240" cy="26" r="1.2" opacity="0.6"/></g>',
+  '<g fill="none" stroke="#00f3ff" stroke-width="2" opacity="0.9"><path d="M14 44 L14 14 L44 14"/><path d="M586 44 L586 14 L556 14"/><path d="M14 276 L14 306 L44 306"/><path d="M586 276 L586 306 L556 306"/></g>',
+  '<g stroke="#ff007f" stroke-width="1.5" opacity="0.85" fill="none"><path d="M30 14 L30 24"/><path d="M570 14 L570 24"/><path d="M30 306 L30 296"/><path d="M570 306 L570 296"/></g>',
+  '<g fill="#00f3ff" opacity="0.85"><circle cx="44" cy="14" r="2.5"/><circle cx="556" cy="14" r="2.5"/><circle cx="44" cy="306" r="2.5"/><circle cx="556" cy="306" r="2.5"/></g>',
+  '<text x="56" y="30" fill="#8892b0" font-family="monospace" font-size="10">QUANTUM LINK // ONLINE</text>',
+  '<text x="544" y="30" text-anchor="end" fill="#8892b0" font-family="monospace" font-size="10">REACTOR v5.0</text>',
+  '<g fill="url(#ncArtEq)" opacity="0.9"><rect x="52" y="122" width="8" height="56" rx="3"/><rect x="66" y="100" width="8" height="100" rx="3"/><rect x="80" y="116" width="8" height="68" rx="3"/><rect x="94" y="88" width="8" height="124" rx="3"/><rect x="108" y="132" width="8" height="36" rx="3"/><rect x="122" y="106" width="8" height="88" rx="3"/><rect x="136" y="122" width="8" height="56" rx="3"/><rect x="150" y="140" width="8" height="20" rx="3"/></g>',
+  '<g fill="url(#ncArtEq)" opacity="0.9"><rect x="540" y="122" width="8" height="56" rx="3"/><rect x="526" y="100" width="8" height="100" rx="3"/><rect x="512" y="116" width="8" height="68" rx="3"/><rect x="498" y="88" width="8" height="124" rx="3"/><rect x="484" y="132" width="8" height="36" rx="3"/><rect x="470" y="106" width="8" height="88" rx="3"/><rect x="456" y="122" width="8" height="56" rx="3"/><rect x="442" y="140" width="8" height="20" rx="3"/></g>',
+  '<path d="M272 164 L328 164 L352 250 L248 250 Z" fill="url(#ncArtBeam)" opacity="0.55"/>',
+  '<ellipse cx="300" cy="252" rx="118" ry="20" fill="none" stroke="#a855f7" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="10 7"/>',
+  '<ellipse cx="300" cy="252" rx="104" ry="16" fill="#0b1220" stroke="#00f3ff" stroke-opacity="0.8" stroke-width="2"/>',
+  '<ellipse cx="300" cy="252" rx="76" ry="11" fill="none" stroke="#ff007f" stroke-opacity="0.7" stroke-width="1.5"/>',
+  '<ellipse cx="300" cy="252" rx="46" ry="7" fill="#00f3ff" fill-opacity="0.14" stroke="#00f3ff" stroke-opacity="0.9"/>',
+  '<circle cx="300" cy="150" r="88" fill="url(#ncArtHalo)"/>',
+  '<g fill="none"><ellipse cx="300" cy="150" rx="170" ry="52" transform="rotate(-16 300 150)" stroke="#00f3ff" stroke-opacity="0.18" stroke-width="7"/><ellipse cx="300" cy="150" rx="170" ry="52" transform="rotate(-16 300 150)" stroke="#00f3ff" stroke-width="2"/></g>',
+  '<g fill="none"><ellipse cx="300" cy="150" rx="126" ry="34" transform="rotate(24 300 150)" stroke="#ff007f" stroke-opacity="0.18" stroke-width="7"/><ellipse cx="300" cy="150" rx="126" ry="34" transform="rotate(24 300 150)" stroke="#ff007f" stroke-width="2"/></g>',
+  '<g fill="none"><ellipse cx="300" cy="150" rx="92" ry="68" transform="rotate(58 300 150)" stroke="#a855f7" stroke-opacity="0.2" stroke-width="6"/><ellipse cx="300" cy="150" rx="92" ry="68" transform="rotate(58 300 150)" stroke="#a855f7" stroke-width="2"/></g>',
+  '<g><circle cx="463" cy="103" r="7" fill="#00f3ff" opacity="0.25"/><circle cx="463" cy="103" r="3.5" fill="#00f3ff"/><circle cx="463" cy="103" r="1.4" fill="#ffffff"/><circle cx="137" cy="197" r="6" fill="#00f3ff" opacity="0.22"/><circle cx="137" cy="197" r="3" fill="#00f3ff"/><circle cx="137" cy="197" r="1.2" fill="#ffffff"/></g>',
+  '<g><circle cx="415" cy="201" r="6.5" fill="#ff007f" opacity="0.25"/><circle cx="415" cy="201" r="3.2" fill="#ff007f"/><circle cx="415" cy="201" r="1.3" fill="#ffffff"/><circle cx="185" cy="99" r="6" fill="#ff007f" opacity="0.22"/><circle cx="185" cy="99" r="3" fill="#ff007f"/><circle cx="185" cy="99" r="1.2" fill="#ffffff"/></g>',
+  '<g><circle cx="349" cy="228" r="6" fill="#a855f7" opacity="0.25"/><circle cx="349" cy="228" r="3" fill="#a855f7"/><circle cx="349" cy="228" r="1.2" fill="#ffffff"/><circle cx="251" cy="72" r="5.5" fill="#a855f7" opacity="0.22"/><circle cx="251" cy="72" r="2.8" fill="#a855f7"/><circle cx="251" cy="72" r="1.1" fill="#ffffff"/></g>',
+  '<circle cx="300" cy="150" r="40" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1.5"/>',
+  '<circle cx="300" cy="150" r="36" fill="url(#ncArtCore)"/>',
+  '<circle cx="300" cy="150" r="11" fill="#ffffff" opacity="0.95"/>',
+  '<text x="300" y="298" text-anchor="middle" fill="#00f3ff" font-family="monospace" font-size="14" font-weight="bold">NEXUS_CORE // QUANTUM VOICE AI</text>',
   '</svg>'
 ].join("");
 const projects = [
@@ -2174,16 +2196,26 @@ function initNexusCore(containerId) {
       '<div class="nc-stage">' +
         '<svg class="nc-svg" viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg">' +
           '<defs>' +
-            '<linearGradient id="ncBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#16213a"/><stop offset="100%" stop-color="#0b1220"/></linearGradient>' +
-            '<pattern id="ncPerf" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.8" fill="#05070e"/></pattern>' +
+            '<radialGradient id="ncCoreG" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffffff"/><stop offset="45%" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0"/></radialGradient>' +
+            '<linearGradient id="ncBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0%" stop-color="#00f3ff" stop-opacity="0.35"/><stop offset="100%" stop-color="#00f3ff" stop-opacity="0"/></linearGradient>' +
           '</defs>' +
-          '<path d="M46 55 L46 200 A64 15 0 0 0 174 200 L174 55" fill="url(#ncBody)" stroke="#1e293b" stroke-width="2"/>' +
-          '<path d="M46 55 L46 200 A64 15 0 0 0 174 200 L174 55" fill="url(#ncPerf)" opacity="0.9"/>' +
-          '<ellipse cx="110" cy="55" rx="64" ry="14" fill="#0d1322" stroke="#1e293b" stroke-width="2"/>' +
-          '<ellipse id="ncRing" class="nc-ring nc-idle" cx="110" cy="55" rx="54" ry="11" fill="none" stroke="#00f3ff" stroke-width="3"/>' +
-          '<rect x="58" y="105" width="104" height="5" rx="2.5" fill="#ff007f" opacity="0.85"/>' +
-          '<rect x="58" y="118" width="76" height="5" rx="2.5" fill="#00f3ff" opacity="0.6"/>' +
-          '<text x="110" y="238" text-anchor="middle" fill="#8892b0" font-family="monospace" font-size="10">NEXUS CORE // VOICE STATION</text>' +
+          '<g fill="none" stroke="#1e293b" stroke-width="1.5"><path d="M10 30 L10 10 L30 10"/><path d="M210 30 L210 10 L190 10"/><path d="M10 220 L10 240 L30 240"/><path d="M210 220 L210 240 L190 240"/></g>' +
+          '<g fill="#e6f1ff" opacity="0.55"><circle cx="34" cy="46" r="1.2"/><circle cx="188" cy="38" r="1.1"/><circle cx="24" cy="140" r="1.1"/><circle cx="198" cy="152" r="1.2"/><circle cx="60" cy="26" r="1"/><circle cx="166" cy="230" r="1"/></g>' +
+          '<path d="M94 128 L126 128 L140 194 L80 194 Z" fill="url(#ncBeam)"/>' +
+          '<ellipse cx="110" cy="196" rx="56" ry="10" fill="#0b1220" stroke="#00f3ff" stroke-opacity="0.65" stroke-width="1.5"/>' +
+          '<ellipse cx="110" cy="196" rx="36" ry="6" fill="none" stroke="#ff007f" stroke-opacity="0.55"/>' +
+          '<ellipse cx="110" cy="196" rx="18" ry="3.5" fill="#00f3ff" fill-opacity="0.18" stroke="#00f3ff" stroke-opacity="0.85"/>' +
+          '<g id="ncRing" class="nc-ring nc-idle">' +
+            '<circle class="nc-halo" cx="110" cy="110" r="60" fill="none" stroke="#1e293b" stroke-opacity="0.6" stroke-width="1"/>' +
+            '<g><ellipse class="nc-orbit nc-orbit-c" cx="110" cy="110" rx="68" ry="20" transform="rotate(-24 110 110)" fill="none" stroke-width="2.5"/><circle cx="178" cy="110" r="3.2" fill="#00f3ff"/><animateTransform attributeName="transform" type="rotate" from="0 110 110" to="360 110 110" dur="9s" repeatCount="indefinite"/></g>' +
+            '<g><ellipse class="nc-orbit nc-orbit-m" cx="110" cy="110" rx="58" ry="34" transform="rotate(28 110 110)" fill="none" stroke-width="2.5"/><circle cx="168" cy="110" r="2.8" fill="#ff007f"/><animateTransform attributeName="transform" type="rotate" from="360 110 110" to="0 110 110" dur="6.5s" repeatCount="indefinite"/></g>' +
+            '<g><ellipse class="nc-orbit nc-orbit-p" cx="110" cy="110" rx="46" ry="44" transform="rotate(64 110 110)" fill="none" stroke-width="2"/><circle cx="156" cy="110" r="2.4" fill="#a855f7"/><animateTransform attributeName="transform" type="rotate" from="0 110 110" to="360 110 110" dur="13s" repeatCount="indefinite"/></g>' +
+            '<circle class="nc-core-halo" cx="110" cy="110" r="30"/>' +
+            '<circle class="nc-core" cx="110" cy="110" r="19"/>' +
+            '<circle class="nc-core-glow" cx="110" cy="110" r="13" fill="url(#ncCoreG)"/>' +
+            '<circle class="nc-core-inner" cx="110" cy="110" r="6" fill="#ffffff" opacity="0.9"/>' +
+          '</g>' +
+          '<text x="110" y="232" text-anchor="middle" fill="#8892b0" font-family="monospace" font-size="9">NEXUS CORE // QUANTUM REACTOR</text>' +
         '</svg>' +
         '<div class="nc-status-label" id="ncStatusText">ОЖИДАНИЕ</div>' +
         '<div class="nc-eq" id="ncEq">' + eqSpans + '</div>' +

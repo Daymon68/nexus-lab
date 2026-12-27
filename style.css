@@ -1594,17 +1594,32 @@ body {
   color: #00f3ff;
   text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
 }
-.nc-ring { filter: drop-shadow(0 0 7px currentColor); }
-.nc-idle { stroke: #00f3ff; animation: ncBreath 3s ease-in-out infinite; }
-.nc-listening { stroke: #ff007f; animation: ncPulseFast 0.8s ease-in-out infinite; }
-.nc-whisper { stroke: #a855f7; animation: ncFlicker 1.6s linear infinite; }
-.nc-searching { stroke: #facc15; stroke-dasharray: 14 10; animation: ncDash 0.5s linear infinite; }
-.nc-speaking { stroke: #00ff88; animation: ncWave 1s ease-in-out infinite; }
-@keyframes ncBreath { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-@keyframes ncPulseFast { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-@keyframes ncFlicker { 0%, 100% { opacity: 0.9; } 25% { opacity: 0.45; } 50% { opacity: 0.85; } 75% { opacity: 0.35; } }
-@keyframes ncDash { to { stroke-dashoffset: -48; } }
-@keyframes ncWave { 0%, 100% { stroke-width: 3; } 50% { stroke-width: 6; } }
+/* Реакторная ИИ-сфера: ядро меняет цвет и пульсирует по состоянию */
+.nc-ring { color: #00f3ff; }
+.nc-ring .nc-core, .nc-ring .nc-core-halo, .nc-ring .nc-core-glow, .nc-ring .nc-core-inner { transform-origin: 110px 110px; transform-box: view-box; }
+.nc-ring .nc-core {
+  fill: currentColor;
+  filter: drop-shadow(0 0 9px currentColor);
+  transition: fill 0.4s ease;
+  animation: ncCoreBreath 3s ease-in-out infinite;
+}
+.nc-ring .nc-core-halo { fill: currentColor; opacity: 0.2; transition: fill 0.4s ease; }
+.nc-ring .nc-orbit-c { stroke: #00f3ff; filter: drop-shadow(0 0 4px rgba(0, 243, 255, 0.75)); }
+.nc-ring .nc-orbit-m { stroke: #ff007f; filter: drop-shadow(0 0 4px rgba(255, 0, 127, 0.65)); }
+.nc-ring .nc-orbit-p { stroke: #a855f7; filter: drop-shadow(0 0 4px rgba(168, 85, 247, 0.65)); }
+.nc-idle { color: #00f3ff; }
+.nc-listening { color: #ff007f; }
+.nc-whisper { color: #a855f7; }
+.nc-searching { color: #facc15; }
+.nc-speaking { color: #00ff88; }
+.nc-listening .nc-core { animation: ncCoreBeat 0.8s ease-in-out infinite; }
+.nc-whisper .nc-core { animation: ncCoreFlicker 1.6s linear infinite; }
+.nc-searching .nc-core { animation: ncCoreBreath 1.4s ease-in-out infinite; }
+.nc-speaking .nc-core { animation: ncCoreBurst 1s ease-in-out infinite; }
+@keyframes ncCoreBreath { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.12); opacity: 1; } }
+@keyframes ncCoreBeat { 0%, 100% { transform: scale(1.06); opacity: 1; } 50% { transform: scale(0.86); opacity: 0.75; } }
+@keyframes ncCoreFlicker { 0%, 100% { opacity: 0.9; } 25% { opacity: 0.5; } 50% { opacity: 0.85; } 75% { opacity: 0.4; } }
+@keyframes ncCoreBurst { 0%, 100% { transform: scale(1); opacity: 0.95; } 50% { transform: scale(1.22); opacity: 1; } }
 .nc-eq {
   display: flex;
   align-items: flex-end;
