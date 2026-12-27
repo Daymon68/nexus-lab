@@ -1357,6 +1357,7 @@ function nexusCoreSpeak(text) {
 
 var nexusCoreSpeakToken = 0;
 function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
+  attempt = attempt || 0;
   var token = ++nexusCoreSpeakToken;
   window.speechSynthesis.cancel();
   nexusCoreSetStatus("speaking");
@@ -1364,8 +1365,9 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
   // обязательна пауза — без неё десктопный Chrome отменяет новую фразу!
   setTimeout(function () {
     if (token !== nexusCoreSpeakToken) return; // очередь отменена новой — выходим
-    // Движок речи на ПК часто зависает на паузе — принудительно снимаем её.
-    try { window.speechSynthesis.resume(); } catch (e) {}
+    // resume() вызываем ТОЛЬКО если движок реально на паузе: безусловный resume()
+    // в ряд версий Chrome ломает синтез (synthesis-failed).
+    try { if (window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) {}
     // Актуальный список голосов берём ПРЯМО ЗДЕСЬ (на момент запуска),
     // плюс дублирующая загрузка висит на onvoiceschanged (см. nexusCorePickVoice).
     var voices = window.speechSynthesis.getVoices() || [];
@@ -1373,9 +1375,16 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
     if (attempt === 0) {
       ruVoice = voiceObj || voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") !== -1; }) || null;
     }
-    // attempt === 1: голос НЕ назначаем вообще — максимум совместимости,
-    // некоторые десктопные браузеры валятся с synthesis-failed на явном voice.
+    // Лестница попыток:
+    //   attempt 0 — выбранный русский голос (Svetlana/Irina/...)
+    //   attempt 1 — только lang="ru-RU", голос НЕ назначаем (лечит synthesis-failed)
+    //   attempt 2 — «голый» utterance без lang и voice (максимум совместимости)
     var idx = 0;
+    function failFinal(reason) {
+      if (token !== nexusCoreSpeakToken) return;
+      nexusCoreAddMsg("[!] Ошибка синтеза речи (" + reason + "). Проверьте в Windows: Параметры → Время и язык → Речь — установлен ли русский голос. Или откройте сайт в Chrome/Edge.", "sys");
+      nexusCoreSetStatus("idle");
+    }
     // Фразы говорим ПОСЛЕДОВАТЕЛЬНО (через onend), а не пачкой —
     // параллельная постановка десятка utterance ломает десктопный Chrome.
     function speakNext() {
@@ -1387,25 +1396,35 @@ function nexusCoreSpeakQueue(queue, whisper, voiceObj, attempt) {
       }
       var sent = queue[idx++];
       var u = new SpeechSynthesisUtterance(sent);
-      u.lang = "ru-RU";
+      if (attempt <= 1) u.lang = "ru-RU";
+      if (attempt === 0 && ruVoice) u.voice = ruVoice;
       u.volume = (whisper && attempt === 0) ? 0.25 : 1;
       u.rate = (whisper && attempt === 0) ? 0.88 : 1;
-      if (ruVoice) u.voice = ruVoice;
+      var started = false;
+      // Watchdog: если фраза не стартовала за 4 секунды — движок завис,
+      // переходим к следующей ступени лестницы.
+      var watchdog = setTimeout(function () {
+        if (token !== nexusCoreSpeakToken || started) return;
+        try { u.cancel(); } catch (e) {}
+        if (attempt < 2) nexusCoreSpeakQueue(queue, false, null, attempt + 1);
+        else failFinal("timeout");
+      }, 4000);
+      u.onstart = function () { started = true; clearTimeout(watchdog); };
       u.onend = function () {
+        clearTimeout(watchdog);
         if (token !== nexusCoreSpeakToken) return;
         speakNext();
       };
       u.onerror = function (err) {
+        clearTimeout(watchdog);
         if (token !== nexusCoreSpeakToken) return; // ошибка отменённой очереди — игнор
         var reason = err && err.error ? err.error : "unknown";
         if (reason === "interrupted" || reason === "canceled") return;
-        if (attempt === 0) {
-          // Повтор БЕЗ явного голоса — лечит synthesis-failed на ПК.
-          nexusCoreSpeakQueue(queue, false, null, 1);
+        if (attempt < 2) {
+          nexusCoreSpeakQueue(queue, false, null, attempt + 1);
           return;
         }
-        nexusCoreAddMsg("[!] Ошибка синтеза речи (" + reason + "). В этом браузере модуль озвучки может быть ограничен — откройте сайт в Chrome или Edge для гарантированной речи.", "sys");
-        nexusCoreSetStatus("idle");
+        failFinal(reason);
       };
       window.speechSynthesis.speak(u);
     }
@@ -1457,7 +1476,7 @@ function nexusCoreSyncAnswer(q) {
   if (/(какое сегодня число|какая дата|сегодняшняя дата|день недели|какой сегодня день)/.test(ql)) return "Сегодня " + new Date().toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + ".";
   var math = nexusCoreMath(q);
   if (math) return math;
-  if (/(кто ты|что ты такое|расскажи о себе|представься)/.test(ql)) return "Я — NEXUS CORE, голосовая ИИ-колонка витрины NEXUS // LAB. Умею включать снег, считать, называть время, рассказывать о программах сайта и искать ответы в Википедии.";
+  if (/(кто ты|что ты такое|расскажи о себе|представься)/.test(ql)) return "Я — NEXUS CORE, голосовая ИИ-колонка витрины NEXUS // LAB. Умею включать снег, считать, называть время, рассказывать о программах сайта, сообщать погоду и искать ответы в Википедии.";
   for (var i = 0; i < projects.length; i++) {
     var p = projects[i];
     if (ql.indexOf(p.title.toLowerCase()) !== -1 || (p.title === "DnsSiteChecker" && /\bdns\b/.test(ql))) return p.title + ": " + p.shortDesc;
@@ -1465,6 +1484,51 @@ function nexusCoreSyncAnswer(q) {
   if (/(тарков|tarkov|\beft\b|escape from tarkov)/.test(ql)) return "Escape from Tarkov — хардкорный militarный шутер. На витрине NEXUS // LAB есть TarkovQuests с трекером квестов, TarkovCalc с ценами барахолки и мини-игра Loot & Extract. Что именно вас интересует?";
   return null;
 }
+// === ПОГОДА (wttr.in: доступен в РФ, CORS: *) ===
+function nexusCoreDetectWeather(q) {
+  var ql = q.toLowerCase();
+  if (!/(погод|температур|жарко|холодно|прогноз|дожд[ьём]|грозу|гроза|метел|пасмурн|туман|облачн)/.test(ql)) return null;
+  var m = ql.match(/(?:в|на|около|возле|для)\s+([a-zа-яё\-]{2,20})/);
+  if (!m) return "";
+  var skip = { "окне": 1, "доме": 1, "улице": 1, "городе": 1, "стране": 1, "крае": 1, "области": 1, "лесу": 1, "парке": 1, "небе": 1, "комнате": 1, "окно": 1 };
+  if (skip[m[1]]) return "";
+  return m[1];
+}
+function nexusCoreWeather(city, cb) {
+  nexusCoreFetchJson("https://wttr.in/" + encodeURIComponent(city) + "?format=j1&lang=ru", 9000).then(function (d) {
+    var c = d && d.current_condition && d.current_condition[0];
+    if (!c) throw new Error("no data");
+    var area = d.nearest_area && d.nearest_area[0] && d.nearest_area[0].areaName && d.nearest_area[0].areaName[0].value;
+    var desc = (c.lang_ru && c.lang_ru[0] && c.lang_ru[0].value) || (c.weatherDesc && c.weatherDesc[0] && c.weatherDesc[0].value) || "";
+    var text = "Погода" + (area ? " в " + area : "") + ": " + (desc ? desc.toLowerCase() + ", " : "") +
+      "температура " + c.temp_C + " градусов, ощущается как " + c.FeelsLikeC + ", влажность " + c.humidity + " процентов, ветер " + c.windspeedKmph + " километров в час.";
+    cb(text);
+  }).catch(function () { cb(null); });
+}
+
+// Проверка релевантности: заголовок статьи должен пересекаться с вопросом
+// (с учётом транслитерации: «тарков» ↔ «Tarkov»),
+// иначе Википедия выдаёт полный бред (вопрос про погоду → статья про Морозова).
+var NEXUS_TR_MAP = { "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "sch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya" };
+function nexusCoreTranslit(s) {
+  return String(s).toLowerCase().replace(/[а-яё]/g, function (c) { return NEXUS_TR_MAP[c] !== undefined ? NEXUS_TR_MAP[c] : c; });
+}
+function nexusCoreTitleRelevant(title, question) {
+  var ql = String(question).toLowerCase();
+  var qlT = nexusCoreTranslit(question);
+  var words = String(title).toLowerCase().match(/[a-zа-яё0-9\-]{4,}/gi) || [];
+  if (!words.length) return true;
+  for (var i = 0; i < words.length; i++) {
+    if (ql.indexOf(words[i]) !== -1) return true;
+    // Стем-матчинг: «тамбовская» ↔ «в тамбове» (первые 5+ букв слова)
+    if (words[i].length >= 5 && ql.indexOf(words[i].slice(0, 5)) !== -1) return true;
+    var wt = nexusCoreTranslit(words[i]);
+    if (wt.length >= 4 && qlT.indexOf(wt) !== -1) return true;
+    if (wt.length >= 5 && qlT.indexOf(wt.slice(0, 5)) !== -1) return true;
+  }
+  return false;
+}
+
 // fetch с принудительным таймаутом: заблокированная Википедия не должна вешать поиск
 function nexusCoreFetchJson(url, ms) {
   var ctrl = ("AbortController" in window) ? new AbortController() : null;
@@ -1491,6 +1555,7 @@ function nexusCoreWiki(question, cb) {
     .then(function (data) {
       var hit = data && data.query && data.query.search && data.query.search[0];
       if (!hit) throw new Error("no hit");
+      if (!nexusCoreTitleRelevant(hit.title, question)) throw new Error("irrelevant hit: " + hit.title);
       return nexusCoreFetchJson("https://ru.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(hit.title), 6000)
         .then(function (sum) {
           if (sum && sum.extract && sum.extract.trim()) return sum.extract;
@@ -1546,6 +1611,21 @@ function nexusCoreHandleQuestion(question, forceWhisper) {
   nexusCoreAddMsg("👤 " + q, "user");
   var answer = nexusCoreSyncAnswer(q);
   if (answer) { nexusCoreReply(answer, forceWhisper); return; }
+  // Вопросы о погоде — отдельный быстрый путь через wttr.in (не Википедия!)
+  var weatherQ = nexusCoreDetectWeather(q);
+  if (weatherQ !== null) {
+    if (!weatherQ) {
+      nexusCoreReply("Уточните город — спросите, например: «какая погода в Туле».", forceWhisper);
+      return;
+    }
+    nexusCoreSetStatus("searching");
+    nexusCoreAddMsg("🌦️ Проверяю погоду: " + weatherQ + "...", "sys");
+    nexusCoreWeather(weatherQ, function (text) {
+      nexusCoreSetStatus("idle");
+      nexusCoreReply(text || "Не смог получить данные о погоде. Попробуйте иначе: «какая погода в Туле».", forceWhisper);
+    });
+    return;
+  }
   nexusCoreSetStatus("searching");
   nexusCoreAddMsg("🌐 Ищу ответ в Википедии...", "sys");
   nexusCoreWiki(q, function (text) {
@@ -1829,7 +1909,7 @@ function initNexusCore(containerId) {
     var synthOk = !!window.speechSynthesis;
     var ruCount = 0;
     if (synthOk) { ruCount = window.speechSynthesis.getVoices().filter(function (v) { return v.lang && v.lang.toLowerCase().indexOf("ru") === 0; }).length; }
-    nexusCoreAddMsg("⚙️ Сборка колонки v2.1 // TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", русских голосов: " + ruCount + (nexusCore.voice ? ", выбран: " + nexusCore.voice.name : "") + ".", "sys");
+    nexusCoreAddMsg("⚙️ Сборка колонки v2.3 (погода + лестница TTS) // TTS: " + (synthOk ? "доступен" : "НЕДОСТУПЕН В ЭТОМ БРАУЗЕРЕ") + ", русских голосов: " + ruCount + (nexusCore.voice ? ", выбран: " + nexusCore.voice.name : "") + ". Если голос молчит — нажмите «Тест звука» ещё раз: запускается лестница из 3 попыток.", "sys");
   }, 300);
   var ncStation = box.querySelector(".nc-station");
   if (ncStation) {
